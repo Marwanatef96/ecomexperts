@@ -1,0 +1,99 @@
+import { getAssetSrc } from '../data/assetMap';
+import type { PlanOption } from '../types/bundle';
+import { formatMoney } from '../utils/bundlePricing';
+
+interface PlanSelectorProps {
+  plans: PlanOption[];
+  selectedPlanId: string;
+  onSelectPlan: (planId: string) => void;
+}
+
+export function PlanSelector({
+  plans,
+  selectedPlanId,
+  onSelectPlan,
+}: PlanSelectorProps) {
+  return (
+    <div
+      className="grid grid-cols-1 gap-[12px] md:grid-cols-3"
+      role="radiogroup"
+      aria-label="Home monitoring plans"
+    >
+      {plans.map((plan) => {
+        const isSelected = plan.id === selectedPlanId;
+
+        return (
+          <button
+            key={plan.id}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => onSelectPlan(plan.id)}
+            className={`relative flex flex-col justify-between rounded-[10px] bg-white p-[14px] text-left transition-colors ${
+              isSelected
+                ? 'border-2 border-[rgba(78,47,210,0.7)]'
+                : 'border-2 border-transparent hover:border-[#ced6de]'
+            }`}
+          >
+            <div>
+              <div className="mb-[10px] flex items-center justify-between gap-[8px]">
+                <div className="flex items-center gap-[6px]">
+                  <img
+                    src={getAssetSrc(plan.iconKey)}
+                    alt=""
+                    width={20}
+                    height={23.7}
+                    className="h-[23.7px] w-[20px] shrink-0"
+                  />
+                  <span className="text-[16px] font-bold tracking-[-0.02em] text-black">
+                    {plan.namePrefix}
+                    <span className="text-[#4e2fd2]">{plan.nameHighlight}</span>
+                  </span>
+                </div>
+                {plan.badge && (
+                  <span className="rounded-[10px] bg-[#4e2fd2] px-[6px] py-[2px] text-[11px] font-semibold text-white whitespace-nowrap">
+                    {plan.badge}
+                  </span>
+                )}
+              </div>
+
+              <p className="mb-[10px] text-[12px] font-medium leading-[1.35] text-[rgba(31,31,31,0.75)]">
+                {plan.description}
+              </p>
+
+              <ul className="mb-[12px] space-y-[4px] pl-[14px] text-[11px] leading-[1.35] text-[#575757] list-disc">
+                {plan.features.map((feat) => (
+                  <li key={feat}>{feat}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-auto flex items-center justify-between border-t border-[#e6ebf0] pt-[10px]">
+              <span
+                className={`text-[12px] font-semibold ${
+                  isSelected ? 'text-[#4e2fd2]' : 'text-[#6f7882]'
+                }`}
+              >
+                {isSelected ? 'Selected' : 'Select plan'}
+              </span>
+
+              <div className="tabular-nums flex items-baseline gap-[6px] text-right">
+                {plan.compareAtPrice != null && (
+                  <span className="text-[12px] font-medium text-[#d8392b] line-through">
+                    {formatMoney(plan.compareAtPrice)}
+                    {plan.billingCycle}
+                  </span>
+                )}
+                <span className="text-[15px] font-semibold text-[#4e2fd2]">
+                  {plan.price === 0
+                    ? 'FREE'
+                    : `${formatMoney(plan.price)}${plan.billingCycle}`}
+                </span>
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

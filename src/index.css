@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --wyze-purple: #4e2fd2;
+  --wyze-purple-border: rgba(78, 47, 210, 0.7);
+  --wyze-teal: #0aa288;
+  --wyze-teal-tint: rgba(29, 240, 187, 0.04);
+  --wyze-surface-blue: #edf4ff;
+  --wyze-obsidian: #0b0d10;
+  --wyze-ink: #1f1f1f;
+  --wyze-ink-muted: rgba(31, 31, 31, 0.75);
+  --wyze-gray-label: #484848;
+  --wyze-gray-70: #575757;
+  --wyze-gray-600: #6f7882;
+  --wyze-gray-500: #a8b2bd;
+  --wyze-gray-400: #ced6de;
+  --wyze-gray-300: #e6ebf0;
+  --wyze-gray-200: #f0f4f7;
+  --wyze-gray-disabled: #f1f1f2;
+  --wyze-red-strike: #d8392b;
+  --wyze-link: #0000ee;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: #ffffff;
+    color: var(--wyze-ink);
+    font-family: 'Gilroy', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
