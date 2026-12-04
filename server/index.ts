@@ -315,6 +315,15 @@ const isMain =
 if (isMain) {
   const port = Number(process.env.PORT ?? 3001);
   const server = createAppServer();
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${port} is already in use. Stop the existing process or run with a different PORT (e.g. PORT=3002).`,
+      );
+      process.exit(1);
+    }
+    throw err;
+  });
   server.listen(port, () => {
     console.log(`Wyze Bundle API listening on http://localhost:${port}`);
   });
