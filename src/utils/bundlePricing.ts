@@ -4,9 +4,7 @@ import type {
   ProductItem,
   SavedSystemState,
   StepId,
-} from '../types/bundle';
-
-export const STORAGE_KEY = 'wyze-security-bundle:v1';
+} from '../types/bundle.ts';
 
 export function getQtyKey(productId: string, variantId?: string | null): string {
   return `${productId}:${variantId || 'default'}`;
@@ -38,104 +36,68 @@ export function buildInitialState(catalog: BundleCatalog): SavedSystemState {
   };
 }
 
-export function loadSavedState(
+export function sanitizeSystemState(
   catalog: BundleCatalog,
-): { state: SavedSystemState; restoredFromStorage: boolean } {
+  candidate: Partial<SavedSystemState>,
+): SavedSystemState {
   const fallback = buildInitialState(catalog);
+  const quantities: Record<string, number> = { ...fallback.quantities };
 
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { state: fallback, restoredFromStorage: false };
-
-    const parsed = JSON.parse(raw) as Partial<SavedSystemState>;
-    if (!parsed || typeof parsed !== 'object') {
-      return { state: fallback, restoredFromStorage: false };
-    }
-
-    const mergedQuantities: Record<string, number> = { ...fallback.quantities };
-    if (parsed.quantities && typeof parsed.quantities === 'object') {
-      for (const key of Object.keys(mergedQuantities)) {
-        const val = parsed.quantities[key];
-        if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-          mergedQuantities[key] = Math.floor(val);
-        }
+  if (candidate.quantities && typeof candidate.quantities === 'object') {
+    for (const key of Object.keys(quantities)) {
+      const val = candidate.quantities[key];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        quantities[key] = Math.min(99, Math.floor(val));
       }
     }
+  }
 
-    // Enforce locked product constraints (e.g. required Wyze Sense Hub)
+  // Enforce locked product constraints (e.g. required Wyze Sense Hub)
+  for (const product of catalog.products) {
+    if (product.locked) {
+      quantities[getQtyKey(product.id, null)] = product.minQty ?? 1;
+    }
+  }
+
+  const activeVariants: Record<string, string> = { ...fallback.activeVariants };
+  if (candidate.activeVariants && typeof candidate.activeVariants === 'object') {
     for (const product of catalog.products) {
-      if (product.locked) {
-        const key = getQtyKey(product.id, null);
-        mergedQuantities[key] = product.minQty ?? 1;
-      }
-    }
-
-    const mergedActiveVariants: Record<string, string> = {
-      ...fallback.activeVariants,
-    };
-    if (parsed.activeVariants && typeof parsed.activeVariants === 'object') {
-      for (const product of catalog.products) {
-        if (product.variants.length > 0) {
-          const candidate = parsed.activeVariants[product.id];
-          if (
-            typeof candidate === 'string' &&
-            product.variants.some((v) => v.id === candidate)
-          ) {
-            mergedActiveVariants[product.id] = candidate;
-          }
+      if (product.variants.length > 0) {
+        const selected = candidate.activeVariants[product.id];
+        if (
+          typeof selected === 'string' &&
+          product.variants.some((v) => v.id === selected)
+        ) {
+          activeVariants[product.id] = selected;
         }
       }
     }
-
-    const validPlan = catalog.plans.some((p) => p.id === parsed.selectedPlanId)
-      ? (parsed.selectedPlanId as string)
-      : fallback.selectedPlanId;
-
-    const validSteps: Array<StepId | null> = [
-      'cameras',
-      'plan',
-      'sensors',
-      'protection',
-      null,
-    ];
-    const openStepId = validSteps.includes(parsed.openStepId ?? 'cameras')
-      ? (parsed.openStepId ?? 'cameras')
-      : 'cameras';
-
-    return {
-      state: {
-        quantities: mergedQuantities,
-        activeVariants: mergedActiveVariants,
-        selectedPlanId: validPlan,
-        openStepId,
-        savedAt: parsed.savedAt,
-      },
-      restoredFromStorage: true,
-    };
-  } catch {
-    return { state: fallback, restoredFromStorage: false };
   }
-}
 
-export function saveSystemState(state: SavedSystemState): SavedSystemState {
-  const payload: SavedSystemState = {
-    ...state,
-    savedAt: new Date().toISOString(),
+  const selectedPlanId = catalog.plans.some(
+    (p) => p.id === candidate.selectedPlanId,
+  )
+    ? (candidate.selectedPlanId as string)
+    : fallback.selectedPlanId;
+
+  const validSteps: Array<StepId | null> = [
+    'cameras',
+    'plan',
+    'sensors',
+    'protection',
+    null,
+  ];
+  const openStepId = validSteps.includes(candidate.openStepId ?? 'cameras')
+    ? (candidate.openStepId ?? 'cameras')
+    : 'cameras';
+
+  return {
+    quantities,
+    activeVariants,
+    selectedPlanId,
+    openStepId,
+    savedAt: candidate.savedAt,
   };
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage quota errors in restricted browsing modes
-  }
-  return payload;
-}
-
-export function clearSavedState(): void {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
 }
 
 export function getProductTotalQty(

@@ -1,26 +1,41 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccordionStep } from './components/AccordionStep';
 import { CheckoutModal, LearnMoreModal } from './components/Modals';
 import { PlanSelector } from './components/PlanSelector';
 import { ProductCard } from './components/ProductCard';
 import { ReviewPanel } from './components/ReviewPanel';
 import rawCatalog from './data/bundleData.json';
+import {
+  fetchBundleCatalog,
+  fetchSavedSystemFromApi,
+  getOrCreateSystemId,
+  getSharedSystemIdFromUrl,
+  saveSystemToApi,
+  submitCheckout,
+  type CheckoutConfirmation,
+} from './services/bundleApi';
 import type { BundleCatalog, ProductItem, StepId } from './types/bundle';
 import {
   buildInitialState,
   calculateBundleTotals,
-  clearSavedState,
   getQtyKey,
   getReviewLinesByCategory,
   getStepSelectedCount,
+} from './utils/bundlePricing';
+import {
+  clearSavedState,
   loadSavedState,
   saveSystemState,
-} from './utils/bundlePricing';
+} from './utils/storage';
 
-const catalog = rawCatalog as BundleCatalog;
+const initialBundledCatalog = rawCatalog as BundleCatalog;
 
 export function App() {
-  const initialLoad = useMemo(() => loadSavedState(catalog), []);
+  const [catalog, setCatalog] = useState<BundleCatalog>(initialBundledCatalog);
+  const initialLoad = useMemo(
+    () => loadSavedState(initialBundledCatalog),
+    [],
+  );
 
   const [state, setState] = useState(initialLoad.state);
   const [hasSavedState, setHasSavedState] = useState(
@@ -32,34 +47,66 @@ export function App() {
   const [learnMoreProduct, setLearnMoreProduct] = useState<ProductItem | null>(
     null,
   );
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutConfirmation, setCheckoutConfirmation] =
+    useState<CheckoutConfirmation | null>(null);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   const reviewRef = useRef<HTMLDivElement | null>(null);
+
+  // Hydrate catalog from /api/bundle and restore any shared/API-saved system
+  useEffect(() => {
+    let active = true;
+
+    async function hydrateFromBackend() {
+      const { catalog: remoteCatalog } = await fetchBundleCatalog();
+      if (!active) return;
+      setCatalog(remoteCatalog);
+
+      const sharedId = getSharedSystemIdFromUrl();
+      if (sharedId) {
+        const remoteState = await fetchSavedSystemFromApi(sharedId);
+        if (active && remoteState) {
+          saveSystemState(remoteState);
+          setState(remoteState);
+          setHasSavedState(true);
+          setSaveFeedback('Restored your saved system.');
+          return;
+        }
+      }
+
+      if (!initialLoad.restoredFromStorage) {
+        const systemId = getOrCreateSystemId();
+        const remoteState = await fetchSavedSystemFromApi(systemId);
+        if (active && remoteState) {
+          saveSystemState(remoteState);
+          setState(remoteState);
+          setHasSavedState(true);
+          setSaveFeedback('Restored your saved system.');
+        }
+      }
+    }
+
+    void hydrateFromBackend();
+    return () => {
+      active = false;
+    };
+  }, [initialLoad.restoredFromStorage]);
 
   const selectedPlan = useMemo(
     () =>
       catalog.plans.find((p) => p.id === state.selectedPlanId) ??
       catalog.plans[0],
-    [state.selectedPlanId],
+    [catalog.plans, state.selectedPlanId],
   );
 
   const groupedReviewLines = useMemo(
     () => getReviewLinesByCategory(catalog, state.quantities),
-    [state.quantities],
-  );
-
-  const allReviewLines = useMemo(
-    () => [
-      ...groupedReviewLines.cameras,
-      ...groupedReviewLines.sensors,
-      ...groupedReviewLines.accessories,
-    ],
-    [groupedReviewLines],
+    [catalog, state.quantities],
   );
 
   const totals = useMemo(
     () => calculateBundleTotals(catalog, state.quantities, selectedPlan),
-    [state.quantities, selectedPlan],
+    [catalog, state.quantities, selectedPlan],
   );
 
   const handleToggleStep = useCallback((stepId: StepId) => {
@@ -115,7 +162,7 @@ export function App() {
       });
       setSaveFeedback(null);
     },
-    [],
+    [catalog.products],
   );
 
   const handleSelectPlan = useCallback((planId: string) => {
@@ -126,13 +173,21 @@ export function App() {
     setSaveFeedback(null);
   }, []);
 
-  const handleSaveForLater = useCallback(() => {
+  const handleSaveForLater = useCallback(async () => {
     const saved = saveSystemState(state);
     setState(saved);
     setHasSavedState(true);
     setSaveFeedback(
       'System saved! Your configuration will be restored on your next visit.',
     );
+
+    const systemId = getOrCreateSystemId();
+    const synced = await saveSystemToApi(systemId, saved);
+    if (synced && typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('system', systemId);
+      window.history.replaceState({}, '', url.toString());
+    }
   }, [state]);
 
   const handleResetToDefault = useCallback(() => {
@@ -140,7 +195,25 @@ export function App() {
     setState(buildInitialState(catalog));
     setHasSavedState(false);
     setSaveFeedback(null);
-  }, []);
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('system')) {
+        url.searchParams.delete('system');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }, [catalog]);
+
+  const handleCheckout = useCallback(async () => {
+    setIsCheckingOut(true);
+    try {
+      const confirmation = await submitCheckout(catalog, state);
+      setCheckoutConfirmation(confirmation);
+    } finally {
+      setIsCheckingOut(false);
+    }
+  }, [catalog, state]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -215,7 +288,8 @@ export function App() {
               selectedPlan={selectedPlan}
               totals={totals}
               onChangeQty={handleChangeQty}
-              onCheckout={() => setIsCheckoutOpen(true)}
+              onCheckout={handleCheckout}
+              isCheckingOut={isCheckingOut}
               onSaveForLater={handleSaveForLater}
               onResetToDefault={handleResetToDefault}
               saveFeedback={saveFeedback}
@@ -231,11 +305,8 @@ export function App() {
       />
 
       <CheckoutModal
-        isOpen={isCheckoutOpen}
-        lines={allReviewLines}
-        selectedPlan={selectedPlan}
-        totals={totals}
-        onClose={() => setIsCheckoutOpen(false)}
+        confirmation={checkoutConfirmation}
+        onClose={() => setCheckoutConfirmation(null)}
       />
     </div>
   );

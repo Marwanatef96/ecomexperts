@@ -5,14 +5,16 @@ import type { BundleCatalog } from '../types/bundle.ts';
 import {
   buildInitialState,
   calculateBundleTotals,
-  clearSavedState,
   getQtyKey,
   getReviewLinesByCategory,
   getStepSelectedCount,
+} from './bundlePricing.ts';
+import {
+  clearSavedState,
   loadSavedState,
   saveSystemState,
   STORAGE_KEY,
-} from './bundlePricing.ts';
+} from './storage.ts';
 
 const catalog = rawCatalog as BundleCatalog;
 

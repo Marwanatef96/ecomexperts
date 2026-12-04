@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { getAssetSrc } from '../data/assetMap';
-import type { PlanOption, ProductItem } from '../types/bundle';
-import { formatMoney, type BundleTotals, type ReviewLineItem } from '../utils/bundlePricing';
+import type { CheckoutConfirmation } from '../services/bundleApi';
+import type { ProductItem } from '../types/bundle';
+import { formatMoney } from '../utils/bundlePricing';
 
 interface LearnMoreModalProps {
   product: ProductItem | null;
@@ -103,30 +104,26 @@ export function LearnMoreModal({ product, onClose }: LearnMoreModalProps) {
 }
 
 interface CheckoutModalProps {
-  isOpen: boolean;
-  lines: ReviewLineItem[];
-  selectedPlan: PlanOption;
-  totals: BundleTotals;
+  confirmation: CheckoutConfirmation | null;
   onClose: () => void;
 }
 
 export function CheckoutModal({
-  isOpen,
-  lines,
-  selectedPlan,
-  totals,
+  confirmation,
   onClose,
 }: CheckoutModalProps) {
   useEffect(() => {
-    if (!isOpen) return;
+    if (!confirmation) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [confirmation, onClose]);
 
-  if (!isOpen) return null;
+  if (!confirmation) return null;
+
+  const { orderId, lineItems, selectedPlan, totals, source } = confirmation;
 
   return (
     <div
@@ -143,13 +140,13 @@ export function CheckoutModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <span className="inline-block rounded-full bg-[rgba(10,162,136,0.12)] px-[10px] py-[3px] text-[11px] font-semibold text-[#0aa288]">
-              Bundle Ready
+              Confirmed · {orderId}
             </span>
             <h3
               id="checkout-modal-title"
               className="mt-[8px] text-[22px] font-semibold text-[#1f1f1f]"
             >
-              Order Confirmation Preview
+              Order Confirmation
             </h3>
           </div>
           <button
@@ -163,11 +160,12 @@ export function CheckoutModal({
         </div>
 
         <p className="mt-[8px] text-[13px] text-[#575757]">
-          Your custom Wyze security bundle is configured and ready for checkout:
+          Your custom Wyze security bundle is ready for checkout
+          {source === 'api' ? ' (verified by server API).' : '.'}
         </p>
 
         <div className="mt-[14px] max-h-[240px] space-y-[8px] overflow-y-auto rounded-[8px] bg-[#edf4ff] p-[14px]">
-          {lines.map((line) => (
+          {lineItems.map((line) => (
             <div
               key={line.key}
               className="flex items-center justify-between gap-2 text-[13px]"
@@ -196,7 +194,9 @@ export function CheckoutModal({
 
         <div className="mt-[16px] flex items-center justify-between border-t border-[#e6ebf0] pt-[14px]">
           <div>
-            <p className="text-[12px] text-[#6f7882]">Bundle Total</p>
+            <p className="text-[12px] text-[#6f7882]">
+              Bundle Total (You save {formatMoney(totals.savingsTotal)})
+            </p>
             <p className="tabular-nums text-[22px] font-bold text-[#4e2fd2]">
               {formatMoney(totals.saleTotal)}
             </p>

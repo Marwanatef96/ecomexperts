@@ -4,10 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:client": "vite",
+    "dev:api": "node --experimental-strip-types server/index.ts",
+    "start": "node --experimental-strip-types server/index.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test src/utils/bundlePricing.test.ts",
+    "test": "node --experimental-strip-types --test src/utils/bundlePricing.test.ts server/server.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -14,6 +14,7 @@ interface ReviewPanelProps {
   totals: BundleTotals;
   onChangeQty: (productId: string, variantId: string | null, delta: number) => void;
   onCheckout: () => void;
+  isCheckingOut?: boolean;
   onSaveForLater: () => void;
   onResetToDefault: () => void;
   saveFeedback: string | null;
@@ -36,6 +37,7 @@ export function ReviewPanel({
   totals,
   onChangeQty,
   onCheckout,
+  isCheckingOut = false,
   onSaveForLater,
   onResetToDefault,
   saveFeedback,
@@ -155,7 +157,8 @@ export function ReviewPanel({
           {/* Plan Row */}
           <div className="flex flex-col gap-[8px] border-t border-[#ced6de] pt-[15px]">
             <p className="text-[12px] font-normal uppercase leading-[16px] tracking-[0.36px] text-[#a8b2bd]">
-              Plan
+              <span className="sm:hidden">Home monitoring plan</span>
+              <span className="hidden sm:inline">Plan</span>
             </p>
             <div className="flex items-start justify-between gap-[12px]">
               <div className="flex items-center gap-[5px]">
@@ -263,10 +266,11 @@ export function ReviewPanel({
 
               <button
                 type="button"
+                disabled={isCheckingOut}
                 onClick={onCheckout}
-                className="flex h-[48px] w-full items-center justify-center rounded-[4px] bg-[#4e2fd2] px-[16px] text-[17px] font-bold text-white transition-colors hover:bg-[#3f23b5]"
+                className="flex h-[48px] w-full items-center justify-center rounded-[4px] bg-[#4e2fd2] px-[16px] text-[17px] font-bold text-white transition-colors hover:bg-[#3f23b5] disabled:opacity-70"
               >
-                {catalog.guarantee.checkoutLabel}
+                {isCheckingOut ? 'Confirming bundle...' : catalog.guarantee.checkoutLabel}
               </button>
             </div>
           </div>
