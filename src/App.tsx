@@ -6,10 +6,12 @@ import { ProductCard } from './components/ProductCard';
 import { ReviewPanel } from './components/ReviewPanel';
 import rawCatalog from './data/bundleData.json';
 import {
+  clearStoredSystemId,
   fetchBundleCatalog,
   fetchSavedSystemFromApi,
   getOrCreateSystemId,
   getSharedSystemIdFromUrl,
+  getStoredSystemId,
   saveSystemToApi,
   submitCheckout,
   type CheckoutConfirmation,
@@ -74,14 +76,18 @@ export function App() {
         }
       }
 
-      if (!initialLoad.restoredFromStorage) {
-        const systemId = getOrCreateSystemId();
-        const remoteState = await fetchSavedSystemFromApi(systemId);
-        if (active && remoteState) {
+      const storedId = getStoredSystemId();
+      if (!initialLoad.restoredFromStorage && storedId) {
+        const remoteState = await fetchSavedSystemFromApi(storedId);
+        if (!active) return;
+
+        if (remoteState) {
           saveSystemState(remoteState);
           setState(remoteState);
           setHasSavedState(true);
           setSaveFeedback('Restored your saved system.');
+        } else {
+          clearStoredSystemId();
         }
       }
     }
@@ -192,6 +198,7 @@ export function App() {
 
   const handleResetToDefault = useCallback(() => {
     clearSavedState();
+    clearStoredSystemId();
     setState(buildInitialState(catalog));
     setHasSavedState(false);
     setSaveFeedback(null);

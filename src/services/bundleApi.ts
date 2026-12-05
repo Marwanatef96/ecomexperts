@@ -20,6 +20,23 @@ export interface CheckoutConfirmation {
   source: 'api' | 'local';
 }
 
+export function getStoredSystemId(): string | null {
+  try {
+    const existing = window.localStorage.getItem(SYSTEM_ID_KEY);
+    return existing && SYSTEM_ID_RE.test(existing) ? existing : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredSystemId(): void {
+  try {
+    window.localStorage.removeItem(SYSTEM_ID_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 export function getOrCreateSystemId(): string {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -29,8 +46,8 @@ export function getOrCreateSystemId(): string {
       return urlId;
     }
 
-    const existing = window.localStorage.getItem(SYSTEM_ID_KEY);
-    if (existing && SYSTEM_ID_RE.test(existing)) {
+    const existing = getStoredSystemId();
+    if (existing) {
       return existing;
     }
 
