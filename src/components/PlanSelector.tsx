@@ -15,7 +15,7 @@ export function PlanSelector({
 }: PlanSelectorProps) {
   return (
     <div
-      className="grid grid-cols-1 gap-[12px] md:grid-cols-3"
+      className="grid grid-cols-1 gap-[12px] md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
       role="radiogroup"
       aria-label="Home monitoring plans"
     >

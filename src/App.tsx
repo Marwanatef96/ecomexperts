@@ -224,15 +224,15 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main className="mx-auto w-full max-w-[1196px] pb-[32px] pt-[31px] sm:px-[20px] lg:px-0 lg:py-[49px]">
+      <main className="mx-auto w-full max-w-[1196px] pb-[32px] pt-[31px] sm:px-[20px] xl:px-0 lg:py-[49px]">
         {/* Mobile Header (matches iPhone frame in Figma) */}
         <h1 className="mb-[20px] px-[21px] text-center text-[31.875px] font-bold leading-[1.1] tracking-[-0.064px] text-[#1f1f1f] lg:hidden">
           {catalog.heading}
         </h1>
 
-        <div className="flex flex-col items-start gap-[24px] lg:flex-row lg:gap-[29px]">
+        <div className="flex flex-col items-start gap-[24px] lg:flex-row lg:gap-[24px] xl:gap-[29px]">
           {/* Left Column: 4-Step Accordion Builder */}
-          <div className="flex w-full flex-col gap-[13px] lg:w-[768px] lg:shrink-0">
+          <div className="flex w-full flex-col gap-[13px] lg:min-w-0 lg:flex-1 xl:w-[768px] xl:flex-none">
             {catalog.steps.map((step) => {
               const isOpen = state.openStepId === step.id;
               const selectedCount = getStepSelectedCount(
@@ -288,7 +288,7 @@ export function App() {
           </div>
 
           {/* Right Column: Live Review Summary */}
-          <div ref={reviewRef} className="w-full lg:w-[399px] lg:shrink-0">
+          <div ref={reviewRef} className="w-full lg:w-[360px] lg:shrink-0 xl:w-[399px]">
             <ReviewPanel
               catalog={catalog}
               allSlotsByCategory={allReviewSlots}

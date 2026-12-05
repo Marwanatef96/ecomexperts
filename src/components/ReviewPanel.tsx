@@ -51,7 +51,7 @@ export function ReviewPanel({
   return (
     <aside
       aria-label="Order review summary"
-      className="w-full shrink-0 rounded-[10px] bg-[#edf4ff] pt-[15px] lg:sticky lg:top-[24px] lg:w-[399px]"
+      className="w-full shrink-0 rounded-[10px] bg-[#edf4ff] pt-[15px] lg:sticky lg:top-[24px] lg:w-[360px] xl:w-[399px]"
     >
       <div className="px-[15px] pb-[5px]">
         <p className="text-[12px] font-medium uppercase leading-none tracking-[1.6px] text-[#484848]">
@@ -65,7 +65,7 @@ export function ReviewPanel({
           <h2 className="text-[22px] font-semibold leading-none text-[#1f1f1f]">
             {catalog.reviewTitle}
           </h2>
-          <p className="text-[14px] font-medium leading-[1.3] text-[rgba(31,31,31,0.75)]">
+          <p className="text-[12px] font-medium leading-[1.3] text-[rgba(31,31,31,0.75)] sm:text-[14px]">
             {catalog.reviewSubtitle}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function ReviewPanel({
                                   </div>
 
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-[14px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10]">
+                                    <p className="text-[12px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10] sm:text-[14px]">
                                       {line.product.name}
                                     </p>
                                     {line.variantLabel && (
@@ -150,7 +150,7 @@ export function ReviewPanel({
                                   />
                                 </div>
 
-                                <div className="tabular-nums flex min-w-[54px] shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+                                <div className="tabular-nums flex min-w-[54px] shrink-0 flex-col items-end justify-center text-right text-[12px] leading-[16px] tracking-[0.07px] whitespace-nowrap sm:text-[14px]">
                                   {line.lineCompareAtTotal != null && (
                                     <span className="font-medium text-[#6f7882] line-through">
                                       {formatMoney(line.lineCompareAtTotal)}
@@ -203,7 +203,7 @@ export function ReviewPanel({
                 </p>
               </div>
 
-              <div className="tabular-nums flex min-h-[32px] min-w-[68px] shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+              <div className="tabular-nums flex min-h-[32px] min-w-[68px] shrink-0 flex-col items-end justify-center text-right text-[12px] leading-[16px] tracking-[0.07px] whitespace-nowrap sm:text-[14px]">
                 {selectedPlan.compareAtPrice != null && (
                   <span className="font-medium text-[#6f7882] line-through">
                     {formatMoney(selectedPlan.compareAtPrice)}
@@ -232,12 +232,12 @@ export function ReviewPanel({
                     className="size-[29px]"
                   />
                 </div>
-                <p className="text-[14px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10]">
+                <p className="text-[12px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10] sm:text-[14px]">
                   {catalog.shipping.label}
                 </p>
               </div>
 
-              <div className="tabular-nums flex shrink-0 flex-col items-end text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+              <div className="tabular-nums flex shrink-0 flex-col items-end text-right text-[12px] leading-[16px] tracking-[0.07px] whitespace-nowrap sm:text-[14px]">
                 <span className="font-medium text-[#6f7882] line-through">
                   {formatMoney(catalog.shipping.compareAtPrice)}
                 </span>
@@ -326,7 +326,7 @@ export function ReviewPanel({
             <button
               type="button"
               onClick={onSaveForLater}
-              className="border-0 bg-transparent p-0 text-center text-[14px] italic leading-[1.2] tracking-[-0.016px] text-[#484848] underline hover:text-[#4e2fd2]"
+              className="border-0 bg-transparent p-0 text-center text-[12px] italic leading-[1.2] tracking-[-0.016px] text-[#484848] underline hover:text-[#4e2fd2] sm:text-[14px]"
             >
               {catalog.guarantee.saveLabel}
             </button>

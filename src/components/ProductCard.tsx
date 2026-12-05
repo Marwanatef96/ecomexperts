@@ -42,10 +42,10 @@ export function ProductCard({
         isSelected
           ? 'border-2 border-[rgba(78,47,210,0.7)]'
           : 'border-2 border-transparent hover:border-[#e6ebf0]'
-      } ${isCenteredOddCard ? 'md:col-span-2 md:w-[361.5px] md:mx-auto' : ''}`}
+      } ${isCenteredOddCard ? 'md:col-span-2 md:w-[360px] md:mx-auto' : ''}`}
     >
       {/* Left: Product Image + Optional Discount Badge */}
-      <div className="relative flex h-[120px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white sm:h-[137px] sm:w-[101px]">
+      <div className="relative flex h-[120px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white sm:h-[137px] sm:w-[101px] lg:w-[88px] xl:w-[101px]">
         <img
           key={displayImageSrc}
           src={displayImageSrc}
@@ -93,7 +93,7 @@ export function ProductCard({
                   role="radio"
                   aria-checked={isChipActive}
                   onClick={() => onSelectVariant(product.id, variant.id)}
-                  className={`relative flex h-[26px] items-center justify-center gap-[2px] rounded-[2px] px-[4px] py-px text-[10px] font-medium tracking-[0.4px] text-[#1f1f1f] transition-all duration-150 active:scale-[0.96] sm:gap-[3px] sm:px-[5px] ${
+                  className={`relative flex h-[26px] items-center justify-center gap-[2px] rounded-[2px] px-[4px] py-px text-[10px] font-medium tracking-[0.4px] text-[#1f1f1f] transition-all duration-150 active:scale-[0.96] sm:gap-[3px] sm:px-[5px] lg:px-[4px] xl:px-[5px] ${
                     isChipActive
                       ? 'border-[0.5px] border-[#0aa288] bg-[rgba(29,240,187,0.04)]'
                       : 'border-[0.5px] border-[#cccccc] bg-white hover:border-[#999999]'
