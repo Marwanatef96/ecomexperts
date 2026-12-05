@@ -68,7 +68,7 @@ export function PlanSelector({
               </ul>
             </div>
 
-            <div className="mt-auto flex items-center justify-between gap-[6px] border-t border-[#e6ebf0] pt-[10px]">
+            <div className="mt-auto flex min-h-[28px] items-center justify-between gap-[4px] border-t border-[#e6ebf0] pt-[10px]">
               <span
                 className={`shrink-0 whitespace-nowrap text-[11px] font-semibold ${
                   isSelected ? 'text-[#4e2fd2]' : 'text-[#6f7882]'
@@ -84,7 +84,7 @@ export function PlanSelector({
                     {plan.billingCycle}
                   </span>
                 )}
-                <span className="text-[14px] font-semibold text-[#4e2fd2]">
+                <span className="text-[13px] font-semibold text-[#4e2fd2]">
                   {plan.price === 0
                     ? 'FREE'
                     : `${formatMoney(plan.price)}${plan.billingCycle}`}
