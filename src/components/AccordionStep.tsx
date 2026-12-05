@@ -29,8 +29,8 @@ export function AccordionStep({
   return (
     <section
       aria-labelledby={`step-heading-${step.id}`}
-      className={`w-full transition-colors duration-300 ease-out ${
-        isOpen ? 'rounded-[10px] bg-[#edf4ff] pt-[15px]' : 'bg-white'
+      className={`w-full transition-[background-color,padding] duration-300 ease-out ${
+        isOpen ? 'rounded-[10px] bg-[#edf4ff] pt-[15px]' : 'bg-white pt-0'
       }`}
     >
       <div className="px-[15px] pb-[5px]">

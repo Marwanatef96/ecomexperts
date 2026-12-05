@@ -150,7 +150,7 @@ export function ReviewPanel({
                                   />
                                 </div>
 
-                                <div className="tabular-nums flex shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+                                <div className="tabular-nums flex min-w-[54px] shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
                                   {line.lineCompareAtTotal != null && (
                                     <span className="font-medium text-[#6f7882] line-through">
                                       {formatMoney(line.lineCompareAtTotal)}
@@ -203,7 +203,7 @@ export function ReviewPanel({
                 </p>
               </div>
 
-              <div className="tabular-nums flex shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+              <div className="tabular-nums flex min-h-[32px] min-w-[68px] shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
                 {selectedPlan.compareAtPrice != null && (
                   <span className="font-medium text-[#6f7882] line-through">
                     {formatMoney(selectedPlan.compareAtPrice)}
@@ -331,24 +331,43 @@ export function ReviewPanel({
               {catalog.guarantee.saveLabel}
             </button>
 
-            {saveFeedback && (
-              <p
-                role="status"
-                className="text-center text-[12px] font-medium text-[#0aa288] animate-fade-in"
-              >
-                {saveFeedback}
-              </p>
-            )}
+            <div
+              aria-hidden={!saveFeedback}
+              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                saveFeedback
+                  ? 'grid-rows-[1fr] opacity-100'
+                  : 'pointer-events-none grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <p
+                  role="status"
+                  className="text-center text-[12px] font-medium text-[#0aa288]"
+                >
+                  {saveFeedback}
+                </p>
+              </div>
+            </div>
 
-            {hasSavedState && (
-              <button
-                type="button"
-                onClick={onResetToDefault}
-                className="border-0 bg-transparent p-0 text-[11px] font-medium text-[#6f7882] underline hover:text-[#0b0d10]"
-              >
-                Reset to recommended bundle
-              </button>
-            )}
+            <div
+              aria-hidden={!hasSavedState}
+              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                hasSavedState
+                  ? 'grid-rows-[1fr] opacity-100'
+                  : 'pointer-events-none grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <button
+                  type="button"
+                  tabIndex={hasSavedState ? 0 : -1}
+                  onClick={onResetToDefault}
+                  className="border-0 bg-transparent p-0 text-[11px] font-medium text-[#6f7882] underline hover:text-[#0b0d10]"
+                >
+                  Reset to recommended bundle
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
