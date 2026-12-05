@@ -12,6 +12,7 @@ import {
 import {
   clearSavedState,
   loadSavedState,
+  persistSystemState,
   saveSystemState,
   STORAGE_KEY,
 } from './storage.ts';
@@ -101,10 +102,17 @@ describe('bundlePricing', () => {
     const plan = catalog.plans.find((p) => p.id === state.selectedPlanId)!;
     const totals = calculateBundleTotals(catalog, state.quantities, plan);
 
-    // Initial: Cam v4 (27.98) + 2x Pan v3 (69.96) + 2x Motion (59.98) + Hub (0) + 2x SD (41.96) + Plan (9.99)
-    assert.equal(totals.saleTotal.toFixed(2), '209.87');
-    assert.equal(totals.compareAtTotal.toFixed(2), '260.79');
+    // Pan v3 review pricing follows the supplied Figma quote (qty 2: 47.98 / 57.98).
+    assert.equal(totals.saleTotal.toFixed(2), '187.89');
+    assert.equal(totals.compareAtTotal.toFixed(2), '238.81');
     assert.equal(totals.savingsTotal.toFixed(2), '50.92');
+    assert.equal(totals.monthlyEstimate.toFixed(2), '19.19');
+
+    const panLine = getReviewLinesByCategory(catalog, state.quantities).cameras.find(
+      (line) => line.product.id === 'wyze-cam-pan-v3',
+    );
+    assert.equal(panLine?.lineTotal.toFixed(2), '47.98');
+    assert.equal(panLine?.lineCompareAtTotal?.toFixed(2), '57.98');
   });
 
   it('persists and restores configuration from localStorage', () => {
@@ -127,5 +135,26 @@ describe('bundlePricing', () => {
     clearSavedState();
     const afterClear = loadSavedState(catalog);
     assert.equal(afterClear.restoredFromStorage, false);
+  });
+
+  it('reports when localStorage is unavailable so the UI can avoid a false success', () => {
+    const originalStorage = window.localStorage;
+    Object.defineProperty(window, 'localStorage', {
+      value: {
+        setItem: () => {
+          throw new Error('Storage is blocked');
+        },
+      },
+      configurable: true,
+    });
+
+    try {
+      assert.equal(persistSystemState(buildInitialState(catalog)), false);
+    } finally {
+      Object.defineProperty(window, 'localStorage', {
+        value: originalStorage,
+        configurable: true,
+      });
+    }
   });
 });

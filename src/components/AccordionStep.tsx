@@ -103,6 +103,7 @@ export function AccordionStep({
         {/* Smooth CSS Grid height expand/collapse */}
         <div
           aria-hidden={!isOpen}
+          inert={!isOpen}
           className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isOpen
               ? 'grid-rows-[1fr] opacity-100'

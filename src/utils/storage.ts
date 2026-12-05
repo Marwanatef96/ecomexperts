@@ -31,12 +31,19 @@ export function saveSystemState(state: SavedSystemState): SavedSystemState {
     ...state,
     savedAt: state.savedAt ?? new Date().toISOString(),
   };
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage quota errors in restricted browsing modes
-  }
+  persistSystemState(payload);
   return payload;
+}
+
+/** Writes a state and reports whether browser persistence succeeded. */
+export function persistSystemState(state: SavedSystemState): boolean {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    // The API save can still provide persistence when browser storage is blocked.
+    return false;
+  }
 }
 
 export function clearSavedState(): void {

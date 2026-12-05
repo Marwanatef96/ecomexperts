@@ -13,6 +13,8 @@
     "badgeImageKey": "satisfaction-badge",
     "badgeAlt": "100% Wyze satisfaction guarantee",
     "financingPrefix": "as low as",
+    "financingReferenceTotal": 187.89,
+    "financingReferenceMonthly": 19.19,
     "checkoutLabel": "Checkout",
     "saveLabel": "Save my system for later"
   },
@@ -110,6 +112,8 @@
       "badge": "Save 12%",
       "compareAtPrice": 39.98,
       "price": 34.98,
+      "reviewCompareAtPrice": 28.99,
+      "reviewUnitPrice": 23.99,
       "imageKey": "wyze-cam-pan-v3",
       "imageAspect": "contain",
       "variants": [

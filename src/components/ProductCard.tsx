@@ -81,7 +81,7 @@ export function ProductCard({
 
         {/* Variant Chips */}
         {hasVariants && (
-          <div className="flex flex-wrap items-center gap-[6px]" role="radiogroup" aria-label={`${product.name} color options`}>
+          <div className="flex flex-wrap items-center gap-[6px]" role="group" aria-label={`${product.name} color options`}>
             {product.variants.map((variant) => {
               const isChipActive = currentVariant?.id === variant.id;
               const variantQty = quantities[getQtyKey(product.id, variant.id)] ?? 0;
@@ -90,8 +90,7 @@ export function ProductCard({
                 <button
                   key={variant.id}
                   type="button"
-                  role="radio"
-                  aria-checked={isChipActive}
+                  aria-pressed={isChipActive}
                   onClick={() => onSelectVariant(product.id, variant.id)}
                   className={`relative flex h-[26px] items-center justify-center gap-[2px] rounded-[2px] px-[4px] py-px text-[10px] font-medium tracking-[0.4px] text-[#1f1f1f] transition-all duration-150 active:scale-[0.96] sm:gap-[3px] sm:px-[5px] lg:px-[4px] xl:px-[5px] ${
                     isChipActive

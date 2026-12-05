@@ -81,6 +81,7 @@ export function ReviewPanel({
               <div
                 key={key}
                 aria-hidden={!hasCategoryItems}
+                inert={!hasCategoryItems}
                 className={`grid transition-[grid-template-rows,opacity,margin] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   hasCategoryItems
                     ? 'mt-[10px] first:mt-0 grid-rows-[1fr] opacity-100'
@@ -102,6 +103,7 @@ export function ReviewPanel({
                           <div
                             key={line.key}
                             aria-hidden={!isVisible}
+                            inert={!isVisible}
                             className={`grid transition-[grid-template-rows,opacity,margin] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                               isVisible
                                 ? `${isFirstActive ? 'mt-0' : 'mt-[12px]'} grid-rows-[1fr] opacity-100`
@@ -342,7 +344,11 @@ export function ReviewPanel({
               <div className="overflow-hidden">
                 <p
                   role="status"
-                  className="text-center text-[12px] font-medium text-[#0aa288]"
+                  className={`text-center text-[12px] font-medium ${
+                    saveFeedback?.startsWith('Could not save')
+                      ? 'text-[#b42318]'
+                      : 'text-[#0aa288]'
+                  }`}
                 >
                   {saveFeedback}
                 </p>

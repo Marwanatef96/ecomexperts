@@ -108,11 +108,16 @@ describe('Wyze Bundle API', () => {
     const order = (await checkoutRes.json()) as {
       orderId: string;
       status: string;
-      totals: { saleTotal: number; savingsTotal: number };
+      totals: { saleTotal: number; compareAtTotal: number; savingsTotal: number };
+      lineItems: Array<{ product: { id: string }; lineTotal: number; lineCompareAtTotal: number | null }>;
     };
     assert.match(order.orderId, /^WYZ-[A-F0-9]{6}$/);
     assert.equal(order.status, 'confirmed');
-    assert.equal(order.totals.saleTotal.toFixed(2), '209.87');
+    assert.equal(order.totals.saleTotal.toFixed(2), '187.89');
+    assert.equal(order.totals.compareAtTotal.toFixed(2), '238.81');
     assert.equal(order.totals.savingsTotal.toFixed(2), '50.92');
+    const panLine = order.lineItems.find((line) => line.product.id === 'wyze-cam-pan-v3');
+    assert.equal(panLine?.lineTotal.toFixed(2), '47.98');
+    assert.equal(panLine?.lineCompareAtTotal?.toFixed(2), '57.98');
   });
 });

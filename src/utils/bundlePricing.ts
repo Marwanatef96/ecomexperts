@@ -140,6 +140,14 @@ export interface ReviewLineItem {
   lineTotal: number;
 }
 
+function getReviewUnitPrice(product: ProductItem): number {
+  return product.reviewUnitPrice ?? product.price;
+}
+
+function getReviewCompareAtPrice(product: ProductItem): number | null {
+  return product.reviewCompareAtPrice ?? product.compareAtPrice ?? null;
+}
+
 export function getAllReviewSlotsByCategory(
   catalog: BundleCatalog,
   quantities: Record<string, number>,
@@ -163,8 +171,10 @@ export function getAllReviewSlotsByCategory(
           imageKey: variant.imageKey,
           quantity: qty,
           lineCompareAtTotal:
-            product.compareAtPrice != null ? product.compareAtPrice * qty : null,
-          lineTotal: product.price * qty,
+            getReviewCompareAtPrice(product) != null
+              ? getReviewCompareAtPrice(product)! * qty
+              : null,
+          lineTotal: getReviewUnitPrice(product) * qty,
         });
       }
     } else {
@@ -178,8 +188,10 @@ export function getAllReviewSlotsByCategory(
         imageKey: product.imageKey,
         quantity: qty,
         lineCompareAtTotal:
-          product.compareAtPrice != null ? product.compareAtPrice * qty : null,
-        lineTotal: product.price * qty,
+          getReviewCompareAtPrice(product) != null
+            ? getReviewCompareAtPrice(product)! * qty
+            : null,
+        lineTotal: getReviewUnitPrice(product) * qty,
       });
     }
   }
@@ -211,8 +223,10 @@ export function getReviewLinesByCategory(
             imageKey: variant.imageKey,
             quantity: qty,
             lineCompareAtTotal:
-              product.compareAtPrice != null ? product.compareAtPrice * qty : null,
-            lineTotal: product.price * qty,
+              getReviewCompareAtPrice(product) != null
+                ? getReviewCompareAtPrice(product)! * qty
+                : null,
+            lineTotal: getReviewUnitPrice(product) * qty,
           });
         }
       }
@@ -228,8 +242,10 @@ export function getReviewLinesByCategory(
           imageKey: product.imageKey,
           quantity: qty,
           lineCompareAtTotal:
-            product.compareAtPrice != null ? product.compareAtPrice * qty : null,
-          lineTotal: product.price * qty,
+            getReviewCompareAtPrice(product) != null
+              ? getReviewCompareAtPrice(product)! * qty
+              : null,
+          lineTotal: getReviewUnitPrice(product) * qty,
         });
       }
     }
@@ -257,8 +273,9 @@ export function calculateBundleTotals(
     const qty = getProductTotalQty(product, quantities);
     if (qty <= 0) continue;
 
-    const activeLine = product.price * qty;
-    const origUnit = product.compareAtPrice ?? product.price;
+    const activeLine = getReviewUnitPrice(product) * qty;
+    const origUnit =
+      getReviewCompareAtPrice(product) ?? getReviewUnitPrice(product);
     compareAtTotal += origUnit * qty;
     saleTotal += activeLine;
   }
@@ -270,7 +287,12 @@ export function calculateBundleTotals(
   }
 
   const savingsTotal = Math.max(0, compareAtTotal - saleTotal);
-  const monthlyEstimate = saleTotal > 0 ? saleTotal * (19.19 / 187.89) : 0;
+  const monthlyEstimate =
+    saleTotal > 0 && catalog.guarantee.financingReferenceTotal > 0
+      ? saleTotal *
+        (catalog.guarantee.financingReferenceMonthly /
+          catalog.guarantee.financingReferenceTotal)
+      : 0;
 
   return {
     compareAtTotal,

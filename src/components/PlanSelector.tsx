@@ -16,7 +16,7 @@ export function PlanSelector({
   return (
     <div
       className="grid grid-cols-1 gap-[12px] md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
-      role="radiogroup"
+      role="group"
       aria-label="Home monitoring plans"
     >
       {plans.map((plan) => {
@@ -26,8 +26,7 @@ export function PlanSelector({
           <button
             key={plan.id}
             type="button"
-            role="radio"
-            aria-checked={isSelected}
+            aria-pressed={isSelected}
             onClick={() => onSelectPlan(plan.id)}
             className={`relative flex flex-col justify-between rounded-[10px] bg-white p-[14px] text-left transition-all duration-200 active:scale-[0.99] ${
               isSelected

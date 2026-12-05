@@ -27,6 +27,7 @@ import {
 import {
   clearSavedState,
   loadSavedState,
+  persistSystemState,
   saveSystemState,
 } from './utils/storage';
 
@@ -180,12 +181,9 @@ export function App() {
   }, []);
 
   const handleSaveForLater = useCallback(async () => {
-    const saved = saveSystemState(state);
+    const saved = { ...state, savedAt: new Date().toISOString() };
+    const localSaved = persistSystemState(saved);
     setState(saved);
-    setHasSavedState(true);
-    setSaveFeedback(
-      'System saved! Your configuration will be restored on your next visit.',
-    );
 
     const systemId = getOrCreateSystemId();
     const synced = await saveSystemToApi(systemId, saved);
@@ -194,6 +192,13 @@ export function App() {
       url.searchParams.set('system', systemId);
       window.history.replaceState({}, '', url.toString());
     }
+    const didSave = localSaved || synced;
+    setHasSavedState(didSave);
+    setSaveFeedback(
+      didSave
+        ? 'System saved! Your configuration will be restored on your next visit.'
+        : 'Could not save your system. Check your connection and try again.',
+    );
   }, [state]);
 
   const handleResetToDefault = useCallback(() => {

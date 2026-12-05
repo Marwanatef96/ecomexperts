@@ -63,11 +63,13 @@ The optional Node HTTP server provides a complete API with graceful client fallb
 
 ## Decisions & Tradeoffs
 
-1. **Consistent Unit Pricing vs. Static Figma Copy on `Wyze Cam Pan v3`:**
-   In the Figma mockup, the `Wyze Cam Pan v3` card shows `$39.98` (compare-at) / `$34.98`, whereas the review summary for quantity `2` displays `$57.98 / $47.98` (producing a static `$238.81 / $187.89` total). Rather than hardcoding non-linear static totals, this app derives every review line and total dynamically from `quantity × unitPrice` using the card's unit price (`$39.98 / $34.98`, so qty `2` equals `$79.96 / $69.96` and initial total `$260.79 / $209.87` with the same `$50.92` savings).
+1. **Design-Specified Pan v3 Summary Pricing:**
+   The Figma mockup gives the `Wyze Cam Pan v3` card `$39.98 / $34.98`, but its pre-populated review line uses `$57.98 / $47.98` for quantity `2`. To match that view and keep the summary total live, `bundleData.json` stores optional review-only unit prices (`$28.99 / $23.99`); the product card keeps its displayed card prices. This preserves the design's initial `$238.81 / $187.89` totals and `$50.92` savings as quantities change.
 2. **Expanded Steps 2–4 Content:**
    The Figma file leaves Steps 2, 3, and 4 collapsed while pre-populating `Cam Unlimited`, `Wyze Sense Motion Sensor`, `Wyze Sense Hub (Required)`, and `Wyze MicroSD Card (256GB)` in the review panel. To make all 4 accordion steps genuinely usable when expanded or advanced via `"Next: ..."`, Steps 2–4 are populated in `bundleData.json` using those exact items and assets, with `Wyze Sense Hub (Required)` locked at quantity `1` (`FREE`) to match the disabled stepper state in the design.
 3. **Variant Label Visibility in Review Panel:**
    Because each color variant is tracked independently and renders as its own line when `quantity > 0`, the review panel displays the variant label (`White`, `Black`, `Grey`) beneath each camera name so multiple selected variants of the same product remain clearly distinguishable.
 4. **Typography Fallback:**
    The Figma specification references `Gilroy` and `TT Norms Pro` (commercial fonts). `index.html` loads `Plus Jakarta Sans` from Google Fonts as a geometric sans-serif fallback while keeping `'Gilroy'` first in the font stack.
+5. **Financing Estimate:**
+   The monthly estimate scales from the design's reference quote (`$19.19/mo` at `$187.89`) using values in `bundleData.json`. It is a prototype estimate, not a lender quote.
