@@ -36,19 +36,88 @@ export function buildInitialState(catalog: BundleCatalog): SavedSystemState {
   };
 }
 
+export class BundleStateValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BundleStateValidationError';
+  }
+}
+
+export interface SanitizeStateOptions {
+  /** Reject unknown keys and invalid values instead of repairing persisted client state. */
+  strict?: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizeQuantity(product: ProductItem, value: number): number {
+  if (product.locked) return product.minQty ?? 1;
+  if (value <= 0) return 0;
+  return Math.min(product.maxQty ?? 99, Math.max(product.minQty ?? 0, Math.floor(value)));
+}
+
 export function sanitizeSystemState(
   catalog: BundleCatalog,
-  candidate: Partial<SavedSystemState>,
+  candidate: unknown,
+  options: SanitizeStateOptions = {},
 ): SavedSystemState {
-  const fallback = buildInitialState(catalog);
-  const quantities: Record<string, number> = { ...fallback.quantities };
+  const { strict = false } = options;
+  if (!isRecord(candidate)) {
+    throw new BundleStateValidationError('System state must be a JSON object.');
+  }
 
-  if (candidate.quantities && typeof candidate.quantities === 'object') {
-    for (const key of Object.keys(quantities)) {
-      const val = candidate.quantities[key];
-      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-        quantities[key] = Math.min(99, Math.floor(val));
+  const fallback = buildInitialState(catalog);
+  const candidateQuantities = candidate.quantities;
+  if (strict && !isRecord(candidateQuantities)) {
+    throw new BundleStateValidationError('Quantities must be a JSON object.');
+  }
+  const usableQuantities = isRecord(candidateQuantities) ? candidateQuantities : undefined;
+
+  const knownQuantityKeys = new Set(Object.keys(fallback.quantities));
+  if (strict && usableQuantities) {
+    const unknownKey = Object.keys(usableQuantities).find((key) => !knownQuantityKeys.has(key));
+    if (unknownKey) {
+      throw new BundleStateValidationError(`Unknown quantity key: ${unknownKey}.`);
+    }
+  }
+
+  const quantities: Record<string, number> = {};
+
+  for (const product of catalog.products) {
+    const slots = product.variants.length > 0
+      ? product.variants.map((variant) => ({
+          key: getQtyKey(product.id, variant.id),
+          minQty: product.minQty ?? 0,
+          maxQty: product.maxQty ?? 99,
+        }))
+      : [{
+          key: getQtyKey(product.id, null),
+          minQty: product.minQty ?? 0,
+          maxQty: product.maxQty ?? 99,
+        }];
+
+    for (const slot of slots) {
+      const value = usableQuantities?.[slot.key];
+      if (value === undefined) {
+        quantities[slot.key] = strict ? 0 : fallback.quantities[slot.key];
+        continue;
       }
+
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        if (strict) throw new BundleStateValidationError(`Invalid quantity for ${slot.key}.`);
+        quantities[slot.key] = fallback.quantities[slot.key];
+        continue;
+      }
+      if (strict && (!Number.isInteger(value) || value > slot.maxQty || (value > 0 && value < slot.minQty))) {
+        throw new BundleStateValidationError(`Quantity for ${slot.key} is outside its allowed range.`);
+      }
+      if (!strict && (value > slot.maxQty || (value > 0 && value < slot.minQty))) {
+        quantities[slot.key] = normalizeQuantity(product, value);
+        continue;
+      }
+      quantities[slot.key] = normalizeQuantity(product, value);
     }
   }
 
@@ -60,23 +129,47 @@ export function sanitizeSystemState(
   }
 
   const activeVariants: Record<string, string> = { ...fallback.activeVariants };
-  if (candidate.activeVariants && typeof candidate.activeVariants === 'object') {
+  if (strict && candidate.activeVariants !== undefined && !isRecord(candidate.activeVariants)) {
+    throw new BundleStateValidationError('Active variants must be a JSON object.');
+  }
+  const usableActiveVariants = isRecord(candidate.activeVariants)
+    ? candidate.activeVariants
+    : undefined;
+  if (usableActiveVariants) {
+    if (strict) {
+      for (const productId of Object.keys(usableActiveVariants)) {
+        const product = catalog.products.find((item) => item.id === productId);
+        const variantId = usableActiveVariants[productId];
+        if (
+          !product ||
+          product.variants.length === 0 ||
+          typeof variantId !== 'string' ||
+          !product.variants.some((variant) => variant.id === variantId)
+        ) {
+          throw new BundleStateValidationError(`Invalid active variant for ${productId}.`);
+        }
+      }
+    }
     for (const product of catalog.products) {
       if (product.variants.length > 0) {
-        const selected = candidate.activeVariants[product.id];
+        const selected = usableActiveVariants[product.id];
         if (
           typeof selected === 'string' &&
           product.variants.some((v) => v.id === selected)
         ) {
           activeVariants[product.id] = selected;
+        } else if (strict && selected !== undefined) {
+          throw new BundleStateValidationError(`Invalid active variant for ${product.id}.`);
         }
       }
     }
   }
 
-  const selectedPlanId = catalog.plans.some(
-    (p) => p.id === candidate.selectedPlanId,
-  )
+  const hasValidPlan = catalog.plans.some((p) => p.id === candidate.selectedPlanId);
+  if (strict && !hasValidPlan) {
+    throw new BundleStateValidationError('A valid selectedPlanId is required.');
+  }
+  const selectedPlanId = hasValidPlan
     ? (candidate.selectedPlanId as string)
     : fallback.selectedPlanId;
 
@@ -87,16 +180,27 @@ export function sanitizeSystemState(
     'protection',
     null,
   ];
-  const openStepId = validSteps.includes(candidate.openStepId ?? 'cameras')
-    ? (candidate.openStepId ?? 'cameras')
-    : 'cameras';
+  const candidateOpenStep = candidate.openStepId;
+  if (
+    strict &&
+    candidateOpenStep !== undefined &&
+    candidateOpenStep !== null &&
+    !validSteps.includes(candidateOpenStep as StepId)
+  ) {
+    throw new BundleStateValidationError('Invalid openStepId.');
+  }
+  const openStepId = candidateOpenStep === null
+    ? null
+    : validSteps.includes(candidateOpenStep as StepId)
+      ? (candidateOpenStep as StepId)
+      : 'cameras';
 
   return {
     quantities,
     activeVariants,
     selectedPlanId,
     openStepId,
-    savedAt: candidate.savedAt,
+    savedAt: typeof candidate.savedAt === 'string' ? candidate.savedAt : undefined,
   };
 }
 
@@ -121,7 +225,7 @@ export function getStepSelectedCount(
 ): number {
   if (stepId === 'plan') {
     const plan = catalog.plans.find((p) => p.id === selectedPlanId);
-    return plan && plan.price > 0 ? 1 : 0;
+    return plan ? 1 : 0;
   }
 
   return catalog.products
@@ -140,12 +244,8 @@ export interface ReviewLineItem {
   lineTotal: number;
 }
 
-function getReviewUnitPrice(product: ProductItem): number {
-  return product.reviewUnitPrice ?? product.price;
-}
-
-function getReviewCompareAtPrice(product: ProductItem): number | null {
-  return product.reviewCompareAtPrice ?? product.compareAtPrice ?? null;
+function multiplyMoney(unitPrice: number, quantity: number): number {
+  return (Math.round(unitPrice * 100) * quantity) / 100;
 }
 
 export function getAllReviewSlotsByCategory(
@@ -171,10 +271,10 @@ export function getAllReviewSlotsByCategory(
           imageKey: variant.imageKey,
           quantity: qty,
           lineCompareAtTotal:
-            getReviewCompareAtPrice(product) != null
-              ? getReviewCompareAtPrice(product)! * qty
+            product.compareAtPrice != null
+              ? multiplyMoney(product.compareAtPrice, qty)
               : null,
-          lineTotal: getReviewUnitPrice(product) * qty,
+          lineTotal: multiplyMoney(product.price, qty),
         });
       }
     } else {
@@ -188,10 +288,10 @@ export function getAllReviewSlotsByCategory(
         imageKey: product.imageKey,
         quantity: qty,
         lineCompareAtTotal:
-          getReviewCompareAtPrice(product) != null
-            ? getReviewCompareAtPrice(product)! * qty
+          product.compareAtPrice != null
+            ? multiplyMoney(product.compareAtPrice, qty)
             : null,
-        lineTotal: getReviewUnitPrice(product) * qty,
+        lineTotal: multiplyMoney(product.price, qty),
       });
     }
   }
@@ -223,10 +323,10 @@ export function getReviewLinesByCategory(
             imageKey: variant.imageKey,
             quantity: qty,
             lineCompareAtTotal:
-              getReviewCompareAtPrice(product) != null
-                ? getReviewCompareAtPrice(product)! * qty
+              product.compareAtPrice != null
+                ? multiplyMoney(product.compareAtPrice, qty)
                 : null,
-            lineTotal: getReviewUnitPrice(product) * qty,
+            lineTotal: multiplyMoney(product.price, qty),
           });
         }
       }
@@ -242,10 +342,10 @@ export function getReviewLinesByCategory(
           imageKey: product.imageKey,
           quantity: qty,
           lineCompareAtTotal:
-            getReviewCompareAtPrice(product) != null
-              ? getReviewCompareAtPrice(product)! * qty
+            product.compareAtPrice != null
+              ? multiplyMoney(product.compareAtPrice, qty)
               : null,
-          lineTotal: getReviewUnitPrice(product) * qty,
+          lineTotal: multiplyMoney(product.price, qty),
         });
       }
     }
@@ -266,27 +366,32 @@ export function calculateBundleTotals(
   quantities: Record<string, number>,
   selectedPlan: PlanOption,
 ): BundleTotals {
-  let compareAtTotal = 0;
-  let saleTotal = 0;
+  let compareAtCents = 0;
+  let saleCents = 0;
 
   for (const product of catalog.products) {
     const qty = getProductTotalQty(product, quantities);
     if (qty <= 0) continue;
 
-    const activeLine = getReviewUnitPrice(product) * qty;
-    const origUnit =
-      getReviewCompareAtPrice(product) ?? getReviewUnitPrice(product);
-    compareAtTotal += origUnit * qty;
-    saleTotal += activeLine;
+    const saleUnitCents = Math.round(product.price * 100);
+    const compareUnitCents = Math.round(
+      (product.compareAtPrice ?? product.price) * 100,
+    );
+    compareAtCents += compareUnitCents * qty;
+    saleCents += saleUnitCents * qty;
   }
 
   // Include first month of selected monitoring plan in bundle total & savings
   if (selectedPlan.price > 0) {
-    compareAtTotal += selectedPlan.compareAtPrice ?? selectedPlan.price;
-    saleTotal += selectedPlan.price;
+    compareAtCents += Math.round(
+      (selectedPlan.compareAtPrice ?? selectedPlan.price) * 100,
+    );
+    saleCents += Math.round(selectedPlan.price * 100);
   }
 
-  const savingsTotal = Math.max(0, compareAtTotal - saleTotal);
+  const compareAtTotal = compareAtCents / 100;
+  const saleTotal = saleCents / 100;
+  const savingsTotal = Math.max(0, compareAtCents - saleCents) / 100;
   const monthlyEstimate =
     saleTotal > 0 && catalog.guarantee.financingReferenceTotal > 0
       ? saleTotal *
@@ -300,6 +405,21 @@ export function calculateBundleTotals(
     savingsTotal,
     monthlyEstimate,
   };
+}
+
+export function getCheckoutValidationError(
+  catalog: BundleCatalog,
+  quantities: Record<string, number>,
+  selectedPlan: PlanOption,
+): string | null {
+  const hasSelectableHardware = catalog.products.some(
+    (product) =>
+      !product.locked && getProductTotalQty(product, quantities) > 0,
+  );
+  if (!hasSelectableHardware && selectedPlan.price === 0) {
+    return 'Select at least one camera, sensor, accessory, or paid plan before checkout.';
+  }
+  return null;
 }
 
 export function formatMoney(amount: number): string {

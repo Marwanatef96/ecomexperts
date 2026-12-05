@@ -1,12 +1,22 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BundleCatalog, SavedSystemState } from '../src/types/bundle.ts';
+import { validateBundleCatalog } from '../src/utils/catalogValidation.ts';
 import {
   calculateBundleTotals,
+  getCheckoutValidationError,
   getReviewLinesByCategory,
+  BundleStateValidationError,
   sanitizeSystemState,
 } from '../src/utils/bundlePricing.ts';
 
@@ -26,13 +36,17 @@ const MIME_TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
-const SYSTEM_ID_RE = /^[a-zA-Z0-9_-]{4,64}$/;
+const SYSTEM_ID_RE = /^wyze-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 128 * 1024;
 
 interface StoredSystemRecord {
   id: string;
   state: SavedSystemState;
   savedAt: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export interface ServerOptions {
@@ -60,25 +74,36 @@ async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   return new Promise((resolveBody, rejectBody) => {
     const chunks: Buffer[] = [];
     let totalBytes = 0;
+    let oversized = false;
 
     req.on('data', (chunk: Buffer) => {
+      if (oversized) return;
       totalBytes += chunk.length;
       if (totalBytes > MAX_BODY_BYTES) {
-        rejectBody(new Error('PAYLOAD_TOO_LARGE'));
-        req.destroy();
+        oversized = true;
+        chunks.length = 0;
         return;
       }
       chunks.push(chunk);
     });
 
     req.on('end', () => {
+      if (oversized) {
+        rejectBody(new Error('PAYLOAD_TOO_LARGE'));
+        return;
+      }
       try {
         const raw = Buffer.concat(chunks).toString('utf8').trim();
         if (!raw) {
           resolveBody({} as T);
           return;
         }
-        resolveBody(JSON.parse(raw) as T);
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          rejectBody(new Error('INVALID_BODY'));
+          return;
+        }
+        resolveBody(parsed as T);
       } catch {
         rejectBody(new Error('INVALID_JSON'));
       }
@@ -90,22 +115,52 @@ async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
 
 function withSavedTimestamp(
   catalog: BundleCatalog,
-  candidate: Partial<SavedSystemState>,
+  candidate: unknown,
 ): SavedSystemState {
   return {
-    ...sanitizeSystemState(catalog, candidate),
+    ...sanitizeSystemState(catalog, candidate, { strict: true }),
     savedAt: new Date().toISOString(),
   };
 }
 
-function readSystemsStore(storePath: string): Record<string, StoredSystemRecord> {
+function readSystemsStore(
+  storePath: string,
+  catalog: BundleCatalog,
+): Record<string, StoredSystemRecord> {
   if (!existsSync(storePath)) return {};
   try {
     const raw = readFileSync(storePath, 'utf8');
-    const parsed = JSON.parse(raw) as Record<string, StoredSystemRecord>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) {
+      throw new Error('Invalid store shape.');
+    }
+    const records = Object.create(null) as Record<string, StoredSystemRecord>;
+    for (const [id, value] of Object.entries(parsed)) {
+      if (
+        !SYSTEM_ID_RE.test(id) ||
+        !isRecord(value) ||
+        value.id !== id ||
+        typeof value.savedAt !== 'string' ||
+        !isRecord(value.state)
+      ) {
+        throw new Error(`Invalid saved system record: ${id}.`);
+      }
+      Object.defineProperty(records, id, {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: {
+          id,
+          savedAt: value.savedAt,
+          state: sanitizeSystemState(catalog, value.state),
+        },
+      });
+    }
+    return records;
+  } catch (error) {
+    throw new Error('Saved system store is unreadable; refusing to overwrite it.', {
+      cause: error,
+    });
   }
 }
 
@@ -114,7 +169,21 @@ function writeSystemsStore(
   records: Record<string, StoredSystemRecord>,
 ): void {
   mkdirSync(dirname(storePath), { recursive: true });
-  writeFileSync(storePath, JSON.stringify(records, null, 2), 'utf8');
+  const tempPath = `${storePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    writeFileSync(tempPath, JSON.stringify(records, null, 2), {
+      encoding: 'utf8',
+      flag: 'wx',
+    });
+    renameSync(tempPath, storePath);
+  } catch (error) {
+    try {
+      unlinkSync(tempPath);
+    } catch {
+      // No temporary file was created, or it was already moved.
+    }
+    throw error;
+  }
 }
 
 function serveStatic(distDir: string, pathname: string, res: ServerResponse): boolean {
@@ -122,7 +191,12 @@ function serveStatic(distDir: string, pathname: string, res: ServerResponse): bo
 
   const cleanPath = pathname === '/' ? '/index.html' : pathname;
   const resolved = resolve(distDir, `.${cleanPath}`);
-  if (!resolved.startsWith(distDir)) {
+  const relativePath = relative(resolve(distDir), resolved);
+  if (
+    relativePath === '..' ||
+    relativePath.startsWith(`..${sep}`) ||
+    isAbsolute(relativePath)
+  ) {
     return false;
   }
 
@@ -150,23 +224,13 @@ export function createAppServer(options: ServerOptions = {}): Server {
 
   const rawCatalog = readFileSync(catalogPath, 'utf8');
   const catalog = JSON.parse(rawCatalog) as BundleCatalog;
+  validateBundleCatalog(catalog);
   const catalogEtag = `"${createHash('sha1').update(rawCatalog).digest('hex').slice(0, 16)}"`;
 
   return createServer(async (req, res) => {
     const method = req.method ?? 'GET';
     const url = new URL(req.url ?? '/', 'http://localhost');
     const pathname = url.pathname;
-
-    // Basic CORS for decoupled dev clients
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-    if (method === 'OPTIONS') {
-      res.writeHead(204);
-      res.end();
-      return;
-    }
 
     try {
       if (method === 'GET' && pathname === '/api/health') {
@@ -189,7 +253,7 @@ export function createAppServer(options: ServerOptions = {}): Server {
       }
 
       if (method === 'POST' && pathname === '/api/bundle/quote') {
-        const body = await readJsonBody<Partial<SavedSystemState>>(req);
+        const body = await readJsonBody<unknown>(req);
         const sanitized = withSavedTimestamp(catalog, body);
         const selectedPlan =
           catalog.plans.find((p) => p.id === sanitized.selectedPlanId) ??
@@ -200,9 +264,15 @@ export function createAppServer(options: ServerOptions = {}): Server {
           sanitized.quantities,
           selectedPlan,
         );
+        const validationError = getCheckoutValidationError(
+          catalog,
+          sanitized.quantities,
+          selectedPlan,
+        );
 
         sendJson(res, 200, {
-          valid: true,
+          valid: validationError === null,
+          error: validationError ?? undefined,
           groupedLines,
           selectedPlan,
           totals,
@@ -219,26 +289,31 @@ export function createAppServer(options: ServerOptions = {}): Server {
         }
 
         if (method === 'GET') {
-          const store = readSystemsStore(storePath);
-          const record = store[id];
-          if (!record) {
+          const store = readSystemsStore(storePath, catalog);
+          if (!Object.hasOwn(store, id)) {
             sendJson(res, 404, { error: 'Saved system not found.' });
             return;
           }
+          const record = store[id];
           sendJson(res, 200, record);
           return;
         }
 
         if (method === 'PUT') {
-          const body = await readJsonBody<Partial<SavedSystemState>>(req);
+          const body = await readJsonBody<unknown>(req);
           const sanitized = withSavedTimestamp(catalog, body);
-          const store = readSystemsStore(storePath);
+          const store = readSystemsStore(storePath, catalog);
           const record: StoredSystemRecord = {
             id,
             state: sanitized,
             savedAt: sanitized.savedAt ?? new Date().toISOString(),
           };
-          store[id] = record;
+          Object.defineProperty(store, id, {
+            configurable: true,
+            enumerable: true,
+            writable: true,
+            value: record,
+          });
           writeSystemsStore(storePath, store);
           sendJson(res, 200, record);
           return;
@@ -246,7 +321,7 @@ export function createAppServer(options: ServerOptions = {}): Server {
       }
 
       if (method === 'POST' && pathname === '/api/checkout') {
-        const body = await readJsonBody<Partial<SavedSystemState>>(req);
+        const body = await readJsonBody<unknown>(req);
         const sanitized = withSavedTimestamp(catalog, body);
         const selectedPlan =
           catalog.plans.find((p) => p.id === sanitized.selectedPlanId) ??
@@ -258,9 +333,14 @@ export function createAppServer(options: ServerOptions = {}): Server {
           ...groupedLines.accessories,
         ];
 
-        if (lineItems.length === 0 && selectedPlan.price === 0) {
+        const checkoutError = getCheckoutValidationError(
+          catalog,
+          sanitized.quantities,
+          selectedPlan,
+        );
+        if (checkoutError) {
           sendJson(res, 400, {
-            error: 'Select at least one camera, sensor, accessory, or plan before checkout.',
+            error: checkoutError,
           });
           return;
         }
@@ -270,7 +350,7 @@ export function createAppServer(options: ServerOptions = {}): Server {
           sanitized.quantities,
           selectedPlan,
         );
-        const orderId = `WYZ-${randomBytes(3).toString('hex').toUpperCase()}`;
+        const orderId = `WYZ-${randomBytes(8).toString('hex').toUpperCase()}`;
 
         sendJson(res, 201, {
           orderId,
@@ -297,6 +377,14 @@ export function createAppServer(options: ServerOptions = {}): Server {
       const msg = error instanceof Error ? error.message : 'INTERNAL_ERROR';
       if (msg === 'INVALID_JSON') {
         sendJson(res, 400, { error: 'Request body must be valid JSON.' });
+        return;
+      }
+      if (msg === 'INVALID_BODY') {
+        sendJson(res, 400, { error: 'Request body must be a JSON object.' });
+        return;
+      }
+      if (error instanceof BundleStateValidationError) {
+        sendJson(res, 400, { error: msg });
         return;
       }
       if (msg === 'PAYLOAD_TOO_LARGE') {

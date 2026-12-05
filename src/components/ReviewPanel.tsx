@@ -15,6 +15,7 @@ interface ReviewPanelProps {
   onChangeQty: (productId: string, variantId: string | null, delta: number) => void;
   onCheckout: () => void;
   isCheckingOut?: boolean;
+  checkoutError?: string | null;
   onSaveForLater: () => void;
   onResetToDefault: () => void;
   saveFeedback: string | null;
@@ -38,6 +39,7 @@ export function ReviewPanel({
   onChangeQty,
   onCheckout,
   isCheckingOut = false,
+  checkoutError = null,
   onSaveForLater,
   onResetToDefault,
   saveFeedback,
@@ -321,6 +323,11 @@ export function ReviewPanel({
               >
                 {isCheckingOut ? 'Confirming bundle...' : catalog.guarantee.checkoutLabel}
               </button>
+              {checkoutError && (
+                <p role="alert" className="text-center text-[12px] font-medium text-[#b42318]">
+                  {checkoutError}
+                </p>
+              )}
             </div>
           </div>
 

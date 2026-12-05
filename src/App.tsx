@@ -5,6 +5,7 @@ import { PlanSelector } from './components/PlanSelector';
 import { ProductCard } from './components/ProductCard';
 import { ReviewPanel } from './components/ReviewPanel';
 import rawCatalog from './data/bundleData.json';
+import { validateBundleCatalog } from './utils/catalogValidation';
 import {
   clearStoredSystemId,
   fetchBundleCatalog,
@@ -32,6 +33,7 @@ import {
 } from './utils/storage';
 
 const initialBundledCatalog = rawCatalog as BundleCatalog;
+validateBundleCatalog(initialBundledCatalog);
 
 export function App() {
   const [catalog, setCatalog] = useState<BundleCatalog>(initialBundledCatalog);
@@ -53,6 +55,7 @@ export function App() {
   const [checkoutConfirmation, setCheckoutConfirmation] =
     useState<CheckoutConfirmation | null>(null);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const reviewRef = useRef<HTMLDivElement | null>(null);
 
@@ -168,6 +171,7 @@ export function App() {
         };
       });
       setSaveFeedback(null);
+      setCheckoutError(null);
     },
     [catalog.products],
   );
@@ -178,6 +182,7 @@ export function App() {
       selectedPlanId: planId,
     }));
     setSaveFeedback(null);
+    setCheckoutError(null);
   }, []);
 
   const handleSaveForLater = useCallback(async () => {
@@ -186,7 +191,7 @@ export function App() {
     setState(saved);
 
     const systemId = getOrCreateSystemId();
-    const synced = await saveSystemToApi(systemId, saved);
+    const synced = systemId ? await saveSystemToApi(systemId, saved) : false;
     if (synced && typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.set('system', systemId);
@@ -219,9 +224,14 @@ export function App() {
 
   const handleCheckout = useCallback(async () => {
     setIsCheckingOut(true);
+    setCheckoutError(null);
     try {
       const confirmation = await submitCheckout(catalog, state);
       setCheckoutConfirmation(confirmation);
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Checkout could not be confirmed.',
+      );
     } finally {
       setIsCheckingOut(false);
     }
@@ -302,6 +312,7 @@ export function App() {
               onChangeQty={handleChangeQty}
               onCheckout={handleCheckout}
               isCheckingOut={isCheckingOut}
+              checkoutError={checkoutError}
               onSaveForLater={handleSaveForLater}
               onResetToDefault={handleResetToDefault}
               saveFeedback={saveFeedback}

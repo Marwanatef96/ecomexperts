@@ -18,9 +18,6 @@ export interface ProductItem {
   badge?: string | null;
   compareAtPrice?: number | null;
   price: number;
-  /** Optional design-specific unit prices used only in the live summary and bundle total. */
-  reviewUnitPrice?: number;
-  reviewCompareAtPrice?: number | null;
   isFree?: boolean;
   locked?: boolean;
   minQty?: number;

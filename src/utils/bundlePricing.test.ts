@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import rawCatalog from '../data/bundleData.json' with { type: 'json' };
 import type { BundleCatalog } from '../types/bundle.ts';
+import { validateBundleCatalog } from './catalogValidation.ts';
 import {
   buildInitialState,
   calculateBundleTotals,
   getQtyKey,
   getReviewLinesByCategory,
   getStepSelectedCount,
+  sanitizeSystemState,
 } from './bundlePricing.ts';
 import {
   clearSavedState,
@@ -45,6 +47,10 @@ describe('bundlePricing', () => {
   });
 
   it('seeds initial state matching Figma defaults', () => {
+    assert.doesNotThrow(() => validateBundleCatalog(catalog));
+    const brokenCatalog = structuredClone(catalog);
+    brokenCatalog.products[0].price = -1;
+    assert.throws(() => validateBundleCatalog(brokenCatalog), /non-negative amount/);
     const state = buildInitialState(catalog);
 
     assert.equal(state.openStepId, 'cameras');
@@ -70,6 +76,11 @@ describe('bundlePricing', () => {
     );
     assert.equal(
       getStepSelectedCount('plan', catalog, state.quantities, state.selectedPlanId),
+      1,
+    );
+
+    assert.equal(
+      getStepSelectedCount('plan', catalog, state.quantities, 'no-plan'),
       1,
     );
   });
@@ -102,17 +113,43 @@ describe('bundlePricing', () => {
     const plan = catalog.plans.find((p) => p.id === state.selectedPlanId)!;
     const totals = calculateBundleTotals(catalog, state.quantities, plan);
 
-    // Pan v3 review pricing follows the supplied Figma quote (qty 2: 47.98 / 57.98).
-    assert.equal(totals.saleTotal.toFixed(2), '187.89');
-    assert.equal(totals.compareAtTotal.toFixed(2), '238.81');
+    // The card, review line, checkout preview, and totals all share catalog unit prices.
+    assert.equal(totals.saleTotal.toFixed(2), '209.87');
+    assert.equal(totals.compareAtTotal.toFixed(2), '260.79');
     assert.equal(totals.savingsTotal.toFixed(2), '50.92');
-    assert.equal(totals.monthlyEstimate.toFixed(2), '19.19');
+    assert.equal(totals.monthlyEstimate.toFixed(2), '21.43');
 
     const panLine = getReviewLinesByCategory(catalog, state.quantities).cameras.find(
       (line) => line.product.id === 'wyze-cam-pan-v3',
     );
-    assert.equal(panLine?.lineTotal.toFixed(2), '47.98');
-    assert.equal(panLine?.lineCompareAtTotal?.toFixed(2), '57.98');
+    assert.equal(panLine?.lineTotal.toFixed(2), '69.96');
+    assert.equal(panLine?.lineCompareAtTotal?.toFixed(2), '79.96');
+  });
+
+  it('preserves a deliberately collapsed accordion when sanitizing saved state', () => {
+    const state = buildInitialState(catalog);
+    const collapsed = sanitizeSystemState(catalog, { ...state, openStepId: null });
+    assert.equal(collapsed.openStepId, null);
+  });
+
+  it('clamps restored quantities to catalog limits and rejects invalid API quantities', () => {
+    const state = buildInitialState(catalog);
+    const restored = sanitizeSystemState(catalog, {
+      ...state,
+      quantities: {
+        ...state.quantities,
+        'wyze-sense-hub:default': 8,
+      },
+    });
+    assert.equal(restored.quantities['wyze-sense-hub:default'], 1);
+
+    assert.throws(
+      () => sanitizeSystemState(catalog, {
+        ...state,
+        quantities: { ...state.quantities, 'wyze-sense-hub:default': 8 },
+      }, { strict: true }),
+      /outside its allowed range/,
+    );
   });
 
   it('persists and restores configuration from localStorage', () => {

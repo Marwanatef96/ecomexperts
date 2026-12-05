@@ -19,7 +19,7 @@ Open **http://localhost:5173/** in your browser.
 ### Additional Commands
 
 ```bash
-# Run all unit and API integration tests (7 tests)
+# Run all unit and API integration tests
 npm test
 
 # Type-check (client + server) and build production bundle
@@ -44,6 +44,8 @@ The optional Node HTTP server provides a complete API with graceful client fallb
 - `GET /api/systems/:id` & `PUT /api/systems/:id` — Persists saved configurations in `server/data/saved-systems.json` alongside browser `localStorage` and updates `?system=<id>` for reload/share persistence.
 - `POST /api/checkout` — Validates the bundle and returns a confirmed order preview (`orderId`, line items, plan, and totals).
 
+The browser API does not enable cross-origin access; Vite proxies `/api` during development. Saved-system IDs are random UUID share tokens; anyone with a link can read or update that saved configuration. The JSON file store is intended for this single-process prototype, not a multi-instance deployment.
+
 ---
 
 ## Architecture & Key Files
@@ -63,8 +65,8 @@ The optional Node HTTP server provides a complete API with graceful client fallb
 
 ## Decisions & Tradeoffs
 
-1. **Design-Specified Pan v3 Summary Pricing:**
-   The Figma mockup gives the `Wyze Cam Pan v3` card `$39.98 / $34.98`, but its pre-populated review line uses `$57.98 / $47.98` for quantity `2`. To match that view and keep the summary total live, `bundleData.json` stores optional review-only unit prices (`$28.99 / $23.99`); the product card keeps its displayed card prices. This preserves the design's initial `$238.81 / $187.89` totals and `$50.92` savings as quantities change.
+1. **One Source of Product Pricing:**
+   The supplied mockup has different Wyze Cam Pan v3 prices in its card and review panel. This implementation uses the catalog's card prices consistently for review lines, checkout previews, and totals. That avoids showing a shopper one price and calculating another; the resulting initial total is `$260.79` with `$50.92` savings.
 2. **Expanded Steps 2–4 Content:**
    The Figma file leaves Steps 2, 3, and 4 collapsed while pre-populating `Cam Unlimited`, `Wyze Sense Motion Sensor`, `Wyze Sense Hub (Required)`, and `Wyze MicroSD Card (256GB)` in the review panel. To make all 4 accordion steps genuinely usable when expanded or advanced via `"Next: ..."`, Steps 2–4 are populated in `bundleData.json` using those exact items and assets, with `Wyze Sense Hub (Required)` locked at quantity `1` (`FREE`) to match the disabled stepper state in the design.
 3. **Variant Label Visibility in Review Panel:**
