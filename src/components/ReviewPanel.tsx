@@ -249,7 +249,10 @@ export function ReviewPanel({
                       {formatMoney(totals.compareAtTotal)}
                     </span>
                   )}
-                  <span className="text-[24px] font-bold leading-[32px] tracking-[-0.03px] text-[#4e2fd2]">
+                  <span
+                    key={totals.saleTotal.toFixed(2)}
+                    className="text-[24px] font-bold leading-[32px] tracking-[-0.03px] text-[#4e2fd2] animate-number-tick"
+                  >
                     {formatMoney(totals.saleTotal)}
                   </span>
                 </div>

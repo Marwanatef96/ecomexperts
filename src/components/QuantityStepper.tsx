@@ -48,8 +48,9 @@ export function QuantityStepper({
         </button>
 
         <span
+          key={quantity}
           aria-live="polite"
-          className="tabular-nums min-w-[16px] text-center text-[14px] font-semibold leading-[16px] text-[#0b0d10]"
+          className="tabular-nums min-w-[16px] text-center text-[14px] font-semibold leading-[16px] text-[#0b0d10] animate-number-tick"
         >
           {quantity}
         </span>
@@ -100,8 +101,9 @@ export function QuantityStepper({
       </button>
 
       <span
+        key={quantity}
         aria-live="polite"
-        className="tabular-nums min-w-[16px] text-center text-[16px] font-medium leading-[20px] text-[#0b0d10]"
+        className="tabular-nums min-w-[16px] text-center text-[16px] font-medium leading-[20px] text-[#0b0d10] animate-number-tick"
       >
         {quantity}
       </span>

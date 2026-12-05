@@ -1,8 +1,40 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getAssetSrc } from '../data/assetMap';
 import type { CheckoutConfirmation } from '../services/bundleApi';
 import type { ProductItem } from '../types/bundle';
 import { formatMoney } from '../utils/bundlePricing';
+
+function useModalTransition<T>(value: T | null, onClose: () => void) {
+  const [rendered, setRendered] = useState<T | null>(value);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (value !== null) {
+      setRendered(value);
+      setIsClosing(false);
+    }
+  }, [value]);
+
+  const requestClose = useCallback(() => {
+    setIsClosing(true);
+    window.setTimeout(() => {
+      setRendered(null);
+      setIsClosing(false);
+      onClose();
+    }, 160);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (rendered === null) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [rendered, requestClose]);
+
+  return { rendered, isClosing, requestClose };
+}
 
 interface LearnMoreModalProps {
   product: ProductItem | null;
@@ -10,68 +42,68 @@ interface LearnMoreModalProps {
 }
 
 export function LearnMoreModal({ product, onClose }: LearnMoreModalProps) {
-  useEffect(() => {
-    if (!product) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [product, onClose]);
+  const { rendered, isClosing, requestClose } = useModalTransition(
+    product,
+    onClose,
+  );
 
-  if (!product) return null;
+  if (!rendered) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 ${
+        isClosing ? 'animate-fade-out' : 'animate-fade-in'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="learn-more-title"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div
-        className="w-full max-w-[480px] rounded-[12px] bg-white p-[24px] shadow-xl animate-modal-pop"
+        className={`w-full max-w-[480px] rounded-[12px] bg-white p-[24px] shadow-xl ${
+          isClosing ? 'animate-modal-exit' : 'animate-modal-pop'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-[14px]">
             <div className="flex size-[64px] shrink-0 items-center justify-center rounded-[8px] bg-[#edf4ff] p-[6px]">
               <img
-                src={getAssetSrc(product.imageKey)}
-                alt={product.name}
+                src={getAssetSrc(rendered.imageKey)}
+                alt={rendered.name}
                 className="max-h-full max-w-full object-contain"
               />
             </div>
             <div>
-              {product.badge && (
+              {rendered.badge && (
                 <span className="mb-[4px] inline-block rounded-[10px] bg-[#4e2fd2] px-[8px] py-[2px] text-[11px] font-semibold text-white">
-                  {product.badge}
+                  {rendered.badge}
                 </span>
               )}
               <h3
                 id="learn-more-title"
                 className="text-[20px] font-semibold text-[#1f1f1f]"
               >
-                {product.name}
+                {rendered.name}
               </h3>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close details"
-            className="rounded-[6px] border border-[#e6ebf0] px-[10px] py-[4px] text-[14px] font-medium text-[#575757] hover:bg-[#f0f4f7]"
+            className="rounded-[6px] border border-[#e6ebf0] px-[10px] py-[4px] text-[14px] font-medium text-[#575757] transition-colors hover:bg-[#f0f4f7]"
           >
             ✕
           </button>
         </div>
 
         <p className="mt-[14px] text-[14px] leading-[1.45] text-[rgba(31,31,31,0.8)]">
-          {product.description}
+          {rendered.description}
         </p>
 
         <ul className="mt-[14px] space-y-[8px] border-t border-[#e6ebf0] pt-[14px] text-[13px] text-[#1f1f1f]">
-          {product.learnMoreDetails.map((detail) => (
+          {rendered.learnMoreDetails.map((detail) => (
             <li key={detail} className="flex items-start gap-[8px]">
               <span className="mt-[2px] font-bold text-[#0aa288]">✓</span>
               <span>{detail}</span>
@@ -81,19 +113,19 @@ export function LearnMoreModal({ product, onClose }: LearnMoreModalProps) {
 
         <div className="mt-[20px] flex items-center justify-between border-t border-[#e6ebf0] pt-[16px]">
           <div className="tabular-nums flex items-baseline gap-[8px]">
-            {product.compareAtPrice != null && (
+            {rendered.compareAtPrice != null && (
               <span className="text-[14px] text-[#d8392b] line-through">
-                {formatMoney(product.compareAtPrice)}
+                {formatMoney(rendered.compareAtPrice)}
               </span>
             )}
             <span className="text-[20px] font-bold text-[#4e2fd2]">
-              {product.isFree ? 'FREE' : formatMoney(product.price)}
+              {rendered.isFree ? 'FREE' : formatMoney(rendered.price)}
             </span>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-[6px] bg-[#4e2fd2] px-[18px] py-[9px] text-[14px] font-semibold text-white hover:bg-[#3f23b5]"
+            onClick={requestClose}
+            className="rounded-[6px] bg-[#4e2fd2] px-[18px] py-[9px] text-[14px] font-semibold text-white transition-all duration-150 hover:bg-[#3f23b5] active:scale-[0.98]"
           >
             Got it
           </button>
@@ -112,29 +144,29 @@ export function CheckoutModal({
   confirmation,
   onClose,
 }: CheckoutModalProps) {
-  useEffect(() => {
-    if (!confirmation) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [confirmation, onClose]);
+  const { rendered, isClosing, requestClose } = useModalTransition(
+    confirmation,
+    onClose,
+  );
 
-  if (!confirmation) return null;
+  if (!rendered) return null;
 
-  const { orderId, lineItems, selectedPlan, totals, source } = confirmation;
+  const { orderId, lineItems, selectedPlan, totals, source } = rendered;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 ${
+        isClosing ? 'animate-fade-out' : 'animate-fade-in'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-modal-title"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div
-        className="w-full max-w-[460px] rounded-[12px] bg-white p-[24px] shadow-xl animate-modal-pop"
+        className={`w-full max-w-[460px] rounded-[12px] bg-white p-[24px] shadow-xl ${
+          isClosing ? 'animate-modal-exit' : 'animate-modal-pop'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -151,9 +183,9 @@ export function CheckoutModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close checkout preview"
-            className="rounded-[6px] border border-[#e6ebf0] px-[10px] py-[4px] text-[14px] font-medium text-[#575757] hover:bg-[#f0f4f7]"
+            className="rounded-[6px] border border-[#e6ebf0] px-[10px] py-[4px] text-[14px] font-medium text-[#575757] transition-colors hover:bg-[#f0f4f7]"
           >
             ✕
           </button>
@@ -203,8 +235,8 @@ export function CheckoutModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-[6px] bg-[#4e2fd2] px-[20px] py-[10px] text-[14px] font-bold text-white hover:bg-[#3f23b5]"
+            onClick={requestClose}
+            className="rounded-[6px] bg-[#4e2fd2] px-[20px] py-[10px] text-[14px] font-bold text-white transition-all duration-150 hover:bg-[#3f23b5] active:scale-[0.98]"
           >
             Back to Builder
           </button>

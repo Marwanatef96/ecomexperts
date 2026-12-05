@@ -47,11 +47,12 @@ export function ProductCard({
       {/* Left: Product Image + Optional Discount Badge */}
       <div className="relative flex h-[137px] w-[101px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white">
         <img
+          key={displayImageSrc}
           src={displayImageSrc}
           alt={
             currentVariant ? `${product.name} - ${currentVariant.label}` : product.name
           }
-          className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+          className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03] animate-image-crossfade"
         />
         {product.badge && (
           <span className="absolute left-0 top-0 rounded-[10px] bg-[#4e2fd2] px-[6px] py-[2px] text-center text-[12px] font-semibold leading-normal text-white">

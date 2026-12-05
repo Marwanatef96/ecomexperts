@@ -26,117 +26,107 @@ export function AccordionStep({
         ? 'w-[20px] h-[22px]'
         : 'size-[26px]';
 
-  if (isOpen) {
-    return (
-      <section
-        aria-labelledby={`step-heading-${step.id}`}
-        className="w-full rounded-[10px] bg-[#edf4ff] pt-[15px]"
-      >
-        <div className="px-[15px] pb-[5px]">
-          <p className="text-[12px] font-medium uppercase leading-none tracking-[1.6px] text-[#484848]">
-            Step {step.stepNumber} of 4
-          </p>
-        </div>
-
-        <div className="border-t-[0.5px] border-[#1f1f1f] px-[15px] py-[20px]">
-          <button
-            type="button"
-            id={`step-heading-${step.id}`}
-            aria-expanded="true"
-            onClick={onToggle}
-            className="flex w-full items-center justify-between gap-[12px] bg-transparent p-0 text-left"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-[8px]">
-              <div className="flex size-[26px] shrink-0 items-center justify-center">
-                <img
-                  src={getAssetSrc(step.iconKey)}
-                  alt=""
-                  className={`${iconDimensions} shrink-0`}
-                />
-              </div>
-              <h2 className="text-[20px] font-semibold leading-none text-[#0b0d10] sm:text-[22px]">
-                {step.title}
-              </h2>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-[4px]">
-              <span className="text-[14px] font-medium leading-[16px] text-[#4e2fd2] whitespace-nowrap">
-                {selectedCount} selected
-              </span>
-              <img
-                src={getAssetSrc('caret-up')}
-                alt=""
-                width={12}
-                height={12}
-                className="size-[12px] shrink-0"
-              />
-            </div>
-          </button>
-
-          <div className="mt-[15px] flex flex-col items-center gap-[15px] animate-fade-slide-up">
-            <div className="w-full">{children}</div>
-
-            {onNext && (
-              <button
-                type="button"
-                onClick={onNext}
-                className="flex h-[39px] items-center justify-center rounded-[7px] border border-[#4e2fd2] bg-transparent px-[24px] text-[16px] font-semibold leading-[24px] text-[#4e2fd2] transition-all duration-150 hover:bg-[#4e2fd2] hover:text-white active:scale-[0.98] sm:text-[18px]"
-              >
-                {step.nextButtonLabel}
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section
       aria-labelledby={`step-heading-${step.id}`}
-      className="flex w-full flex-col gap-[5px]"
+      className={`w-full transition-colors duration-300 ease-out ${
+        isOpen ? 'rounded-[10px] bg-[#edf4ff] pt-[15px]' : 'bg-white'
+      }`}
     >
-      <div className="px-[15px]">
-        <p className="text-[10px] font-medium uppercase leading-none tracking-[1.6px] text-[#484848]">
+      <div className="px-[15px] pb-[5px]">
+        <p
+          className={`font-medium uppercase leading-none tracking-[1.6px] text-[#484848] transition-all duration-200 ${
+            isOpen ? 'text-[12px]' : 'text-[10px]'
+          }`}
+        >
           Step {step.stepNumber} of 4
         </p>
       </div>
 
-      <button
-        type="button"
-        id={`step-heading-${step.id}`}
-        aria-expanded="false"
-        onClick={onToggle}
-        className="flex w-full items-center justify-between gap-[12px] border-t-[0.5px] border-b-[0.5px] border-[#1f1f1f] bg-white px-[15px] py-[20px] text-left transition-colors hover:bg-[#f8faff]"
+      <div
+        className={`border-t-[0.5px] border-[#1f1f1f] transition-colors duration-200 ${
+          isOpen
+            ? 'px-[15px] py-[20px]'
+            : 'border-b-[0.5px] bg-white hover:bg-[#f8faff]'
+        }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-[8px]">
-          <div className="flex size-[26px] shrink-0 items-center justify-center">
+        <button
+          type="button"
+          id={`step-heading-${step.id}`}
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          className={`flex w-full items-center justify-between gap-[12px] bg-transparent text-left ${
+            isOpen ? 'p-0' : 'px-[15px] py-[20px]'
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+            <div className="flex size-[26px] shrink-0 items-center justify-center">
+              <img
+                src={getAssetSrc(step.iconKey)}
+                alt=""
+                className={`${iconDimensions} shrink-0`}
+              />
+            </div>
+            <h2
+              className={`font-semibold leading-none text-[#0b0d10] transition-all duration-200 ${
+                isOpen
+                  ? 'text-[20px] sm:text-[22px]'
+                  : 'text-[18px] sm:text-[22px]'
+              }`}
+            >
+              {step.title}
+            </h2>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-[4px]">
+            {(isOpen || selectedCount > 0) && (
+              <span
+                className={`text-[14px] font-medium leading-[16px] text-[#4e2fd2] whitespace-nowrap transition-opacity duration-200 ${
+                  isOpen ? 'opacity-100' : 'opacity-100 sm:hidden'
+                }`}
+              >
+                {selectedCount} selected
+              </span>
+            )}
             <img
-              src={getAssetSrc(step.iconKey)}
+              src={getAssetSrc('caret-down')}
               alt=""
-              className={`${iconDimensions} shrink-0`}
+              width={12}
+              height={12}
+              className={`size-[12px] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isOpen ? 'rotate-180' : 'rotate-0'
+              }`}
             />
           </div>
-          <h2 className="text-[18px] font-semibold leading-none text-[#0b0d10] sm:text-[22px]">
-            {step.title}
-          </h2>
-        </div>
+        </button>
 
-        <div className="flex shrink-0 items-center gap-[4px]">
-          {selectedCount > 0 && (
-            <span className="text-[14px] font-medium leading-[16px] text-[#4e2fd2] whitespace-nowrap sm:hidden">
-              {selectedCount} selected
-            </span>
-          )}
-          <img
-            src={getAssetSrc('caret-down')}
-            alt=""
-            width={12}
-            height={12}
-            className="size-[12px] shrink-0"
-          />
+        {/* Smooth CSS Grid height expand/collapse */}
+        <div
+          aria-hidden={!isOpen}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isOpen
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'pointer-events-none grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="flex flex-col items-center gap-[15px] pt-[15px]">
+              <div className="w-full">{children}</div>
+
+              {onNext && (
+                <button
+                  type="button"
+                  tabIndex={isOpen ? 0 : -1}
+                  onClick={onNext}
+                  className="flex h-[39px] items-center justify-center rounded-[7px] border border-[#4e2fd2] bg-transparent px-[24px] text-[16px] font-semibold leading-[24px] text-[#4e2fd2] transition-all duration-150 hover:bg-[#4e2fd2] hover:text-white active:scale-[0.98] sm:text-[18px]"
+                >
+                  {step.nextButtonLabel}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-      </button>
+      </div>
     </section>
   );
 }
