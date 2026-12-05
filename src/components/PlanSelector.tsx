@@ -36,22 +36,22 @@ export function PlanSelector({
             }`}
           >
             <div>
-              <div className="mb-[10px] flex items-center justify-between gap-[8px]">
-                <div className="flex items-center gap-[6px]">
+              <div className="mb-[10px] flex items-center justify-between gap-[6px]">
+                <div className="flex min-w-0 items-center gap-[5px]">
                   <img
                     src={getAssetSrc(plan.iconKey)}
                     alt=""
-                    width={20}
-                    height={23.7}
-                    className="h-[23.7px] w-[20px] shrink-0"
+                    width={18}
+                    height={21.3}
+                    className="h-[21.3px] w-[18px] shrink-0"
                   />
-                  <span className="text-[16px] font-bold tracking-[-0.02em] text-black">
+                  <span className="truncate text-[14px] font-bold tracking-[-0.02em] text-black xl:text-[15px]">
                     {plan.namePrefix}
                     <span className="text-[#4e2fd2]">{plan.nameHighlight}</span>
                   </span>
                 </div>
                 {plan.badge && (
-                  <span className="rounded-[10px] bg-[#4e2fd2] px-[6px] py-[2px] text-[11px] font-semibold text-white whitespace-nowrap">
+                  <span className="shrink-0 rounded-[10px] bg-[#4e2fd2] px-[6px] py-[2px] text-[10px] font-semibold text-white whitespace-nowrap">
                     {plan.badge}
                   </span>
                 )}
@@ -68,23 +68,23 @@ export function PlanSelector({
               </ul>
             </div>
 
-            <div className="mt-auto flex items-center justify-between border-t border-[#e6ebf0] pt-[10px]">
+            <div className="mt-auto flex items-center justify-between gap-[6px] border-t border-[#e6ebf0] pt-[10px]">
               <span
-                className={`text-[12px] font-semibold ${
+                className={`shrink-0 whitespace-nowrap text-[11px] font-semibold ${
                   isSelected ? 'text-[#4e2fd2]' : 'text-[#6f7882]'
                 }`}
               >
                 {isSelected ? 'Selected' : 'Select plan'}
               </span>
 
-              <div className="tabular-nums flex items-baseline gap-[6px] text-right">
+              <div className="tabular-nums flex shrink-0 items-baseline gap-[4px] text-right whitespace-nowrap">
                 {plan.compareAtPrice != null && (
-                  <span className="text-[12px] font-medium text-[#d8392b] line-through">
+                  <span className="text-[11px] font-medium text-[#d8392b] line-through">
                     {formatMoney(plan.compareAtPrice)}
                     {plan.billingCycle}
                   </span>
                 )}
-                <span className="text-[15px] font-semibold text-[#4e2fd2]">
+                <span className="text-[14px] font-semibold text-[#4e2fd2]">
                   {plan.price === 0
                     ? 'FREE'
                     : `${formatMoney(plan.price)}${plan.billingCycle}`}
