@@ -73,14 +73,14 @@ export function AccordionStep({
             </div>
           </button>
 
-          <div className="mt-[15px] flex flex-col items-center gap-[15px]">
+          <div className="mt-[15px] flex flex-col items-center gap-[15px] animate-fade-slide-up">
             <div className="w-full">{children}</div>
 
             {onNext && (
               <button
                 type="button"
                 onClick={onNext}
-                className="flex h-[39px] items-center justify-center rounded-[7px] border border-[#4e2fd2] bg-transparent px-[24px] text-[16px] font-semibold leading-[24px] text-[#4e2fd2] transition-colors hover:bg-[#4e2fd2] hover:text-white sm:text-[18px]"
+                className="flex h-[39px] items-center justify-center rounded-[7px] border border-[#4e2fd2] bg-transparent px-[24px] text-[16px] font-semibold leading-[24px] text-[#4e2fd2] transition-all duration-150 hover:bg-[#4e2fd2] hover:text-white active:scale-[0.98] sm:text-[18px]"
               >
                 {step.nextButtonLabel}
               </button>

@@ -23,14 +23,14 @@ export function LearnMoreModal({ product, onClose }: LearnMoreModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="learn-more-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[480px] rounded-[12px] bg-white p-[24px] shadow-xl"
+        className="w-full max-w-[480px] rounded-[12px] bg-white p-[24px] shadow-xl animate-modal-pop"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -127,14 +127,14 @@ export function CheckoutModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[460px] rounded-[12px] bg-white p-[24px] shadow-xl"
+        className="w-full max-w-[460px] rounded-[12px] bg-white p-[24px] shadow-xl animate-modal-pop"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">

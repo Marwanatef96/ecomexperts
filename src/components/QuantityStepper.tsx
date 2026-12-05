@@ -32,7 +32,7 @@ export function QuantityStepper({
           onClick={onDecrement}
           disabled={!canDecrement}
           aria-label={`Decrease ${itemName} quantity`}
-          className={`flex size-[20px] shrink-0 items-center justify-center rounded-[4px] transition-colors ${
+          className={`flex size-[20px] shrink-0 items-center justify-center rounded-[4px] transition-all duration-150 active:scale-90 ${
             locked || !canDecrement
               ? 'bg-[#f1f1f2] border border-[#ced6de]'
               : 'bg-white hover:bg-[#f0f4f7]'
@@ -59,7 +59,7 @@ export function QuantityStepper({
           onClick={onIncrement}
           disabled={!canIncrement}
           aria-label={`Increase ${itemName} quantity`}
-          className={`flex size-[20px] shrink-0 items-center justify-center rounded-[4px] transition-colors ${
+          className={`flex size-[20px] shrink-0 items-center justify-center rounded-[4px] transition-all duration-150 active:scale-90 ${
             locked || !canIncrement
               ? 'bg-[#f1f1f2] border border-[#ced6de]'
               : 'bg-white hover:bg-[#f0f4f7]'

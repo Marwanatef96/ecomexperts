@@ -89,7 +89,7 @@ export function ReviewPanel({
                   {lines.map((line) => (
                     <div
                       key={line.key}
-                      className="flex items-center justify-between gap-[16px]"
+                      className="flex items-center justify-between gap-[16px] animate-fade-slide-up"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-[12px]">
                         <div className="flex size-[41px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white p-[2px]">
@@ -268,7 +268,7 @@ export function ReviewPanel({
                 type="button"
                 disabled={isCheckingOut}
                 onClick={onCheckout}
-                className="flex h-[48px] w-full items-center justify-center rounded-[4px] bg-[#4e2fd2] px-[16px] text-[17px] font-bold text-white transition-colors hover:bg-[#3f23b5] disabled:opacity-70"
+                className="flex h-[48px] w-full items-center justify-center rounded-[4px] bg-[#4e2fd2] px-[16px] text-[17px] font-bold text-white transition-all duration-150 hover:bg-[#3f23b5] active:scale-[0.99] disabled:opacity-70"
               >
                 {isCheckingOut ? 'Confirming bundle...' : catalog.guarantee.checkoutLabel}
               </button>
@@ -287,7 +287,7 @@ export function ReviewPanel({
             {saveFeedback && (
               <p
                 role="status"
-                className="text-center text-[12px] font-medium text-[#0aa288]"
+                className="text-center text-[12px] font-medium text-[#0aa288] animate-fade-in"
               >
                 {saveFeedback}
               </p>

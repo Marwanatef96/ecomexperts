@@ -38,10 +38,10 @@ export function ProductCard({
 
   return (
     <article
-      className={`bg-white rounded-[10px] p-[11px] flex items-center gap-[13px] sm:gap-[16px] transition-colors ${
+      className={`group bg-white rounded-[10px] p-[11px] flex items-center gap-[13px] sm:gap-[16px] transition-all duration-200 hover:shadow-[0_4px_14px_rgba(11,13,16,0.06)] ${
         isSelected
           ? 'border-2 border-[rgba(78,47,210,0.7)]'
-          : 'border-2 border-transparent'
+          : 'border-2 border-transparent hover:border-[#e6ebf0]'
       } ${isCenteredOddCard ? 'md:col-span-2 md:w-[361.5px] md:mx-auto' : ''}`}
     >
       {/* Left: Product Image + Optional Discount Badge */}
@@ -51,7 +51,7 @@ export function ProductCard({
           alt={
             currentVariant ? `${product.name} - ${currentVariant.label}` : product.name
           }
-          className="max-h-full max-w-full object-contain"
+          className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
         />
         {product.badge && (
           <span className="absolute left-0 top-0 rounded-[10px] bg-[#4e2fd2] px-[6px] py-[2px] text-center text-[12px] font-semibold leading-normal text-white">
@@ -92,7 +92,7 @@ export function ProductCard({
                   role="radio"
                   aria-checked={isChipActive}
                   onClick={() => onSelectVariant(product.id, variant.id)}
-                  className={`relative flex h-[26px] items-center justify-center gap-[3px] rounded-[2px] px-[5px] py-px text-[10px] font-medium tracking-[0.4px] text-[#1f1f1f] transition-colors ${
+                  className={`relative flex h-[26px] items-center justify-center gap-[3px] rounded-[2px] px-[5px] py-px text-[10px] font-medium tracking-[0.4px] text-[#1f1f1f] transition-all duration-150 active:scale-[0.96] ${
                     isChipActive
                       ? 'border-[0.5px] border-[#0aa288] bg-[rgba(29,240,187,0.04)]'
                       : 'border-[0.5px] border-[#cccccc] bg-white hover:border-[#999999]'

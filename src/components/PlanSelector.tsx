@@ -29,10 +29,10 @@ export function PlanSelector({
             role="radio"
             aria-checked={isSelected}
             onClick={() => onSelectPlan(plan.id)}
-            className={`relative flex flex-col justify-between rounded-[10px] bg-white p-[14px] text-left transition-colors ${
+            className={`relative flex flex-col justify-between rounded-[10px] bg-white p-[14px] text-left transition-all duration-200 active:scale-[0.99] ${
               isSelected
-                ? 'border-2 border-[rgba(78,47,210,0.7)]'
-                : 'border-2 border-transparent hover:border-[#ced6de]'
+                ? 'border-2 border-[rgba(78,47,210,0.7)] shadow-[0_4px_14px_rgba(78,47,210,0.08)]'
+                : 'border-2 border-transparent hover:-translate-y-[1px] hover:border-[#ced6de] hover:shadow-[0_4px_14px_rgba(11,13,16,0.06)]'
             }`}
           >
             <div>
