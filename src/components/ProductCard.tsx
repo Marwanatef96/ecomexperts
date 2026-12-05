@@ -113,7 +113,7 @@ export function ProductCard({
                   {variantQty > 0 && !isChipActive && (
                     <span
                       aria-label={`${variantQty} selected`}
-                      className="ml-[1px] inline-block size-[5px] rounded-full bg-[#4e2fd2]"
+                      className="pointer-events-none absolute -right-[3px] -top-[3px] size-[6px] rounded-full bg-[#4e2fd2] ring-1 ring-white animate-fade-in"
                     />
                   )}
                 </button>

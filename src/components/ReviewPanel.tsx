@@ -260,14 +260,23 @@ export function ReviewPanel({
               />
 
               <div className="flex flex-col items-end justify-center gap-[8px]">
-                {totals.saleTotal > 0 && (
-                  <div className="rounded-[3px] bg-[#4e2fd2] px-[8px] py-[5px]">
-                    <p className="tabular-nums text-[12px] font-medium leading-none tracking-[-0.3px] text-white whitespace-nowrap">
-                      {catalog.guarantee.financingPrefix}{' '}
-                      {formatMoney(totals.monthlyEstimate)}/mo
-                    </p>
+                <div
+                  aria-hidden={totals.saleTotal <= 0}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                    totals.saleTotal > 0
+                      ? 'grid-rows-[1fr] opacity-100'
+                      : 'pointer-events-none grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="rounded-[3px] bg-[#4e2fd2] px-[8px] py-[5px]">
+                      <p className="tabular-nums text-[12px] font-medium leading-none tracking-[-0.3px] text-white whitespace-nowrap">
+                        {catalog.guarantee.financingPrefix}{' '}
+                        {formatMoney(totals.monthlyEstimate)}/mo
+                      </p>
+                    </div>
                   </div>
-                )}
+                </div>
 
                 <div className="tabular-nums flex items-baseline gap-[8px] whitespace-nowrap">
                   {totals.compareAtTotal > totals.saleTotal && (
@@ -286,12 +295,21 @@ export function ReviewPanel({
             </div>
 
             <div className="flex flex-col gap-[6px] pt-[10px]">
-              {totals.savingsTotal > 0 && (
-                <p className="text-center text-[12px] font-semibold leading-snug tracking-[-0.056px] text-[#0aa288]">
-                  Congrats! You’re saving {formatMoney(totals.savingsTotal)} on
-                  your security bundle!
-                </p>
-              )}
+              <div
+                aria-hidden={totals.savingsTotal <= 0}
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                  totals.savingsTotal > 0
+                    ? 'grid-rows-[1fr] opacity-100'
+                    : 'pointer-events-none grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <p className="text-center text-[12px] font-semibold leading-snug tracking-[-0.056px] text-[#0aa288]">
+                    Congrats! You’re saving {formatMoney(totals.savingsTotal)} on
+                    your security bundle!
+                  </p>
+                </div>
+              </div>
 
               <button
                 type="button"
