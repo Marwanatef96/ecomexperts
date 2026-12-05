@@ -9,7 +9,7 @@ import { QuantityStepper } from './QuantityStepper';
 
 interface ReviewPanelProps {
   catalog: BundleCatalog;
-  groupedLines: Record<'cameras' | 'sensors' | 'accessories', ReviewLineItem[]>;
+  allSlotsByCategory: Record<'cameras' | 'sensors' | 'accessories', ReviewLineItem[]>;
   selectedPlan: PlanOption;
   totals: BundleTotals;
   onChangeQty: (productId: string, variantId: string | null, delta: number) => void;
@@ -32,7 +32,7 @@ const CATEGORY_ORDER: Array<{
 
 export function ReviewPanel({
   catalog,
-  groupedLines,
+  allSlotsByCategory,
   selectedPlan,
   totals,
   onChangeQty,
@@ -44,9 +44,9 @@ export function ReviewPanel({
   hasSavedState,
 }: ReviewPanelProps) {
   const hasAnyHardware =
-    groupedLines.cameras.length > 0 ||
-    groupedLines.sensors.length > 0 ||
-    groupedLines.accessories.length > 0;
+    allSlotsByCategory.cameras.some((l) => l.quantity > 0) ||
+    allSlotsByCategory.sensors.some((l) => l.quantity > 0) ||
+    allSlotsByCategory.accessories.some((l) => l.quantity > 0);
 
   return (
     <aside
@@ -70,92 +70,118 @@ export function ReviewPanel({
           </p>
         </div>
 
-        {/* Selected Hardware Categories */}
-        <div className="flex flex-col gap-[10px]">
+        {/* Selected Hardware Categories (all slots rendered declaratively for smooth add/remove collapse) */}
+        <div className="flex flex-col">
           {CATEGORY_ORDER.map(({ key, label }) => {
-            const lines = groupedLines[key];
-            if (lines.length === 0) return null;
+            const slots = allSlotsByCategory[key];
+            const firstActiveIdx = slots.findIndex((l) => l.quantity > 0);
+            const hasCategoryItems = firstActiveIdx !== -1;
 
             return (
               <div
                 key={key}
-                className="flex flex-col gap-[8px] border-t border-[#ced6de] pt-[15px]"
+                aria-hidden={!hasCategoryItems}
+                className={`grid transition-[grid-template-rows,opacity,margin] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  hasCategoryItems
+                    ? 'mt-[10px] first:mt-0 grid-rows-[1fr] opacity-100'
+                    : 'pointer-events-none mt-0 grid-rows-[0fr] opacity-0'
+                }`}
               >
-                <p className="text-[12px] font-normal uppercase leading-[16px] tracking-[0.36px] text-[#a8b2bd]">
-                  {label}
-                </p>
+                <div className="overflow-hidden">
+                  <div className="flex flex-col gap-[8px] border-t border-[#ced6de] pt-[15px]">
+                    <p className="text-[12px] font-normal uppercase leading-[16px] tracking-[0.36px] text-[#a8b2bd]">
+                      {label}
+                    </p>
 
-                <div className="flex flex-col gap-[12px]">
-                  {lines.map((line) => (
-                    <div
-                      key={line.key}
-                      className="flex items-center justify-between gap-[16px] animate-fade-slide-up"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-[12px]">
-                        <div className="flex size-[41px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white p-[2px]">
-                          <img
-                            src={getAssetSrc(line.imageKey)}
-                            alt={line.product.name}
-                            className="max-h-full max-w-full object-contain"
-                          />
-                        </div>
+                    <div className="flex flex-col">
+                      {slots.map((line, idx) => {
+                        const isVisible = line.quantity > 0;
+                        const isFirstActive = idx === firstActiveIdx;
 
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[14px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10]">
-                            {line.product.name}
-                          </p>
-                          {line.variantLabel && (
-                            <p className="mt-[2px] text-[11px] font-medium leading-none text-[#6f7882]">
-                              {line.variantLabel}
-                            </p>
-                          )}
-                        </div>
+                        return (
+                          <div
+                            key={line.key}
+                            aria-hidden={!isVisible}
+                            className={`grid transition-[grid-template-rows,opacity,margin] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              isVisible
+                                ? `${isFirstActive ? 'mt-0' : 'mt-[12px]'} grid-rows-[1fr] opacity-100`
+                                : 'pointer-events-none mt-0 grid-rows-[0fr] opacity-0'
+                            }`}
+                          >
+                            <div className="overflow-hidden">
+                              <div className="flex items-center justify-between gap-[16px]">
+                                <div className="flex min-w-0 flex-1 items-center gap-[12px]">
+                                  <div className="flex size-[41px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-white p-[2px]">
+                                    <img
+                                      src={getAssetSrc(line.imageKey)}
+                                      alt={line.product.name}
+                                      className="max-h-full max-w-full object-contain"
+                                    />
+                                  </div>
 
-                        <QuantityStepper
-                          variant="review"
-                          quantity={line.quantity}
-                          itemName={
-                            line.variantLabel
-                              ? `${line.product.name} (${line.variantLabel})`
-                              : line.product.name
-                          }
-                          locked={line.product.locked}
-                          minQty={line.product.minQty ?? 0}
-                          maxQty={line.product.maxQty ?? 99}
-                          onDecrement={() =>
-                            onChangeQty(line.product.id, line.variantId, -1)
-                          }
-                          onIncrement={() =>
-                            onChangeQty(line.product.id, line.variantId, 1)
-                          }
-                        />
-                      </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[14px] font-medium leading-[16px] tracking-[0.07px] text-[#0b0d10]">
+                                      {line.product.name}
+                                    </p>
+                                    {line.variantLabel && (
+                                      <p className="mt-[2px] text-[11px] font-medium leading-none text-[#6f7882]">
+                                        {line.variantLabel}
+                                      </p>
+                                    )}
+                                  </div>
 
-                      <div className="tabular-nums flex shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
-                        {line.lineCompareAtTotal != null && (
-                          <span className="font-medium text-[#6f7882] line-through">
-                            {formatMoney(line.lineCompareAtTotal)}
-                          </span>
-                        )}
-                        <span className="font-semibold text-[#4e2fd2]">
-                          {line.product.isFree ? 'FREE' : formatMoney(line.lineTotal)}
-                        </span>
-                      </div>
+                                  <QuantityStepper
+                                    variant="review"
+                                    quantity={line.quantity}
+                                    itemName={
+                                      line.variantLabel
+                                        ? `${line.product.name} (${line.variantLabel})`
+                                        : line.product.name
+                                    }
+                                    locked={line.product.locked}
+                                    minQty={line.product.minQty ?? 0}
+                                    maxQty={line.product.maxQty ?? 99}
+                                    onDecrement={() =>
+                                      onChangeQty(line.product.id, line.variantId, -1)
+                                    }
+                                    onIncrement={() =>
+                                      onChangeQty(line.product.id, line.variantId, 1)
+                                    }
+                                  />
+                                </div>
+
+                                <div className="tabular-nums flex shrink-0 flex-col items-end justify-center text-right text-[14px] leading-[16px] tracking-[0.07px] whitespace-nowrap">
+                                  {line.lineCompareAtTotal != null && (
+                                    <span className="font-medium text-[#6f7882] line-through">
+                                      {formatMoney(line.lineCompareAtTotal)}
+                                    </span>
+                                  )}
+                                  <span className="font-semibold text-[#4e2fd2]">
+                                    {line.product.isFree
+                                      ? 'FREE'
+                                      : formatMoney(line.lineTotal)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
+                  </div>
                 </div>
               </div>
             );
           })}
 
           {!hasAnyHardware && (
-            <div className="border-t border-[#ced6de] pt-[15px] text-[13px] text-[#6f7882]">
+            <div className="mt-[10px] border-t border-[#ced6de] pt-[15px] text-[13px] text-[#6f7882] animate-fade-in">
               No cameras or sensors selected yet. Use the steps on the left to build your system.
             </div>
           )}
 
           {/* Plan Row */}
-          <div className="flex flex-col gap-[8px] border-t border-[#ced6de] pt-[15px]">
+          <div className="mt-[10px] flex flex-col gap-[8px] border-t border-[#ced6de] pt-[15px]">
             <p className="text-[12px] font-normal uppercase leading-[16px] tracking-[0.36px] text-[#a8b2bd]">
               <span className="sm:hidden">Home monitoring plan</span>
               <span className="hidden sm:inline">Plan</span>

@@ -20,8 +20,8 @@ import type { BundleCatalog, ProductItem, StepId } from './types/bundle';
 import {
   buildInitialState,
   calculateBundleTotals,
+  getAllReviewSlotsByCategory,
   getQtyKey,
-  getReviewLinesByCategory,
   getStepSelectedCount,
 } from './utils/bundlePricing';
 import {
@@ -105,8 +105,8 @@ export function App() {
     [catalog.plans, state.selectedPlanId],
   );
 
-  const groupedReviewLines = useMemo(
-    () => getReviewLinesByCategory(catalog, state.quantities),
+  const allReviewSlots = useMemo(
+    () => getAllReviewSlotsByCategory(catalog, state.quantities),
     [catalog, state.quantities],
   );
 
@@ -291,7 +291,7 @@ export function App() {
           <div ref={reviewRef} className="w-full lg:w-[399px] lg:shrink-0">
             <ReviewPanel
               catalog={catalog}
-              groupedLines={groupedReviewLines}
+              allSlotsByCategory={allReviewSlots}
               selectedPlan={selectedPlan}
               totals={totals}
               onChangeQty={handleChangeQty}

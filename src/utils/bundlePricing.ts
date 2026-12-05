@@ -140,6 +140,53 @@ export interface ReviewLineItem {
   lineTotal: number;
 }
 
+export function getAllReviewSlotsByCategory(
+  catalog: BundleCatalog,
+  quantities: Record<string, number>,
+): Record<'cameras' | 'sensors' | 'accessories', ReviewLineItem[]> {
+  const grouped: Record<'cameras' | 'sensors' | 'accessories', ReviewLineItem[]> = {
+    cameras: [],
+    sensors: [],
+    accessories: [],
+  };
+
+  for (const product of catalog.products) {
+    if (product.variants.length > 0) {
+      for (const variant of product.variants) {
+        const key = getQtyKey(product.id, variant.id);
+        const qty = quantities[key] ?? 0;
+        grouped[product.category].push({
+          key,
+          product,
+          variantId: variant.id,
+          variantLabel: variant.label,
+          imageKey: variant.imageKey,
+          quantity: qty,
+          lineCompareAtTotal:
+            product.compareAtPrice != null ? product.compareAtPrice * qty : null,
+          lineTotal: product.price * qty,
+        });
+      }
+    } else {
+      const key = getQtyKey(product.id, null);
+      const qty = quantities[key] ?? 0;
+      grouped[product.category].push({
+        key,
+        product,
+        variantId: null,
+        variantLabel: null,
+        imageKey: product.imageKey,
+        quantity: qty,
+        lineCompareAtTotal:
+          product.compareAtPrice != null ? product.compareAtPrice * qty : null,
+        lineTotal: product.price * qty,
+      });
+    }
+  }
+
+  return grouped;
+}
+
 export function getReviewLinesByCategory(
   catalog: BundleCatalog,
   quantities: Record<string, number>,
