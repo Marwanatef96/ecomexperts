@@ -5,24 +5,18 @@ import type { ProductItem } from '../types/bundle';
 import { formatMoney } from '../utils/bundlePricing';
 
 function useModalTransition<T>(value: T | null, onClose: () => void) {
-  const [rendered, setRendered] = useState<T | null>(value);
-  const [isClosing, setIsClosing] = useState(false);
-
-  useEffect(() => {
-    if (value !== null) {
-      setRendered(value);
-      setIsClosing(false);
-    }
-  }, [value]);
+  const [closingSnapshot, setClosingSnapshot] = useState<T | null>(null);
+  const isClosing = closingSnapshot !== null && value === null;
+  const rendered = value ?? closingSnapshot;
 
   const requestClose = useCallback(() => {
-    setIsClosing(true);
+    if (value === null) return;
+    setClosingSnapshot(value);
+    onClose();
     window.setTimeout(() => {
-      setRendered(null);
-      setIsClosing(false);
-      onClose();
+      setClosingSnapshot(null);
     }, 160);
-  }, [onClose]);
+  }, [value, onClose]);
 
   useEffect(() => {
     if (rendered === null) return;
